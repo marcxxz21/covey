@@ -56,10 +56,10 @@ func draw(in c: CGContext) {
     c.saveGState()
     c.addPath(tile)
     c.clip()
-    c.drawLinearGradient(gradient([(0, rgb(0x1F4A4E)), (0.55, rgb(0x12292E)), (1, rgb(0x0A171B))]),
+    c.drawLinearGradient(gradient([(0, rgb(0x0E3B83)), (0.55, rgb(0x06153F)), (1, rgb(0x010412))]),
                          start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: options)
     // Light falling from the notch above.
-    c.drawRadialGradient(gradient([(0, rgb(0x5FA39C, 0.55)), (1, rgb(0x5FA39C, 0))]),
+    c.drawRadialGradient(gradient([(0, rgb(0x3799F9, 0.7)), (1, rgb(0x3799F9, 0))]),
                          startCenter: CGPoint(x: 512, y: 960), startRadius: 0,
                          endCenter: CGPoint(x: 512, y: 960), endRadius: 560, options: [])
     c.restoreGState()
@@ -69,9 +69,9 @@ func draw(in c: CGContext) {
     c.saveGState()
     c.addPath(tile)
     c.clip()
-    c.setShadow(offset: CGSize(width: 0, height: -14 * c.ctm.a), blur: 36 * c.ctm.a, color: rgb(0x03090B, 0.6))
+    c.setShadow(offset: CGSize(width: 0, height: -14 * c.ctm.a), blur: 36 * c.ctm.a, color: rgb(0x010412, 0.6))
     c.addPath(mark)
-    c.setFillColor(rgb(0xE8794C))
+    c.setFillColor(rgb(0x3799F9))
     c.fillPath()
     c.restoreGState()
 
@@ -79,7 +79,7 @@ func draw(in c: CGContext) {
     c.saveGState()
     c.addPath(mark)
     c.clip()
-    c.drawLinearGradient(gradient([(0, rgb(0xFFF0CF)), (0.38, rgb(0xF9BE6B)), (0.72, rgb(0xE9743F)), (1, rgb(0xB8432F))]),
+    c.drawLinearGradient(gradient([(0, rgb(0xE4F7FF)), (0.32, rgb(0xB5E8FC)), (0.66, rgb(0x5BB0F7)), (1, rgb(0x2583EE))]),
                          start: CGPoint(x: 700, y: 850), end: CGPoint(x: 330, y: 270), options: options)
     // Thin lit edge along the top of each bar.
     c.addPath(mark)
@@ -91,7 +91,7 @@ func draw(in c: CGContext) {
     c.restoreGState()
 
     // Eye
-    c.setFillColor(rgb(0x0F2226))
+    c.setFillColor(rgb(0x06153F))
     c.fillEllipse(in: CGRect(x: firstBar + 5 * pitch + 20 + offset.x, y: 655 + offset.y, width: 28, height: 28))
 
     // Rim light on the tile.
