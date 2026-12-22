@@ -48,6 +48,31 @@ private final class HoverHostingView<Content: View>: NSHostingView<Content> {
     override func mouseExited(with event: NSEvent) { super.mouseExited(with: event); onHoverChange?() }
 }
 
+/// Holds the SwiftUI view at a fixed size, always centred at the top of the window. If the view were
+/// resized with the window, SwiftUI would animate that too, and the island would slide in from the side.
+private final class CanvasView: NSView {
+    private var canvas: NSView?
+    var canvasSize = CGSize.zero { didSet { placeCanvas() } }
+
+    func hold(_ view: NSView) {
+        autoresizesSubviews = false
+        clipsToBounds = true
+        canvas = view
+        addSubview(view)
+        placeCanvas()
+    }
+
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        placeCanvas()
+    }
+
+    private func placeCanvas() {
+        canvas?.frame = NSRect(x: (bounds.width - canvasSize.width) / 2, y: bounds.height - canvasSize.height,
+                              width: canvasSize.width, height: canvasSize.height)
+    }
+}
+
 /// What one screen's island is drawing.
 @MainActor
 final class IslandState: ObservableObject {
@@ -99,6 +124,7 @@ final class IslandController {
 
     private let hub: Hub
     private let panel: NotchPanel
+    private let content = CanvasView()
     private let state = IslandState()
     private var topCenter = CGPoint.zero
     private var pointerInside = false
@@ -129,7 +155,8 @@ final class IslandController {
         view.safeAreaRegions = []   // otherwise content is pushed out from under the notch
         view.onHoverChange = { [weak self] in self?.checkPointer() }
         view.onSwipe = { [weak hub] in hub?.playback.send($0) }
-        panel.contentView = view
+        content.hold(view)
+        panel.contentView = content
 
         changes = hub.changed.sink { [weak self] in self?.update() }
         // The right-click menu reaches outside the player; moving onto it must not close the player.
@@ -166,6 +193,8 @@ final class IslandController {
             topCenter = CGPoint(x: screen.frame.midX.rounded(.down), y: screen.frame.maxY - 2)
             panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenNone, .ignoresCycle]
         }
+        // Room for every size, and an even amount wider than the notch so it stays on whole points.
+        content.canvasSize = CGSize(width: state.metrics.notch.width + 340, height: 260)
         settle?.cancel()
         state.presentation = hub.presentation(pointerInside: pointerInside)
         rest()
