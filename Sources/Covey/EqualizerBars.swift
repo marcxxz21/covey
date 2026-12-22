@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// The little "playing" bars. Core Animation runs them in the window server, so they cost this
-/// app no CPU, and they are removed entirely when paused.
+/// The little "playing" bars. macOS draws them, so they cost this app no CPU, but every redraw costs
+/// macOS some. So all bars step together, a few times a second, instead of gliding at 30 frames a
+/// second: with music playing all day, that adds up. They are removed entirely when paused.
 struct EqualizerBars: NSViewRepresentable {
     var isPlaying: Bool
     var color: Color
@@ -14,6 +15,8 @@ struct EqualizerBars: NSViewRepresentable {
 
     final class BarsView: NSView {
         static let size = CGSize(width: 16, height: 14)
+        private static let steps = 48
+        private static let stepsPerSecond = 6.0
         private var bars: [CALayer] = []
         private var animating = false
         private var isPlaying = false
@@ -51,19 +54,18 @@ struct EqualizerBars: NSViewRepresentable {
             let should = isPlaying && window != nil && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             guard should != animating else { return }
             animating = should
-            let patterns: [[CGFloat]] = [
-                [0.35, 0.80, 0.45, 1.00, 0.35], [0.90, 0.40, 0.75, 0.30, 0.90],
-                [0.50, 1.00, 0.35, 0.70, 0.50], [0.70, 0.30, 0.90, 0.50, 0.70],
-            ]
             for (index, bar) in bars.enumerated() {
                 bar.removeAllAnimations()
                 guard should else { continue }
                 let animation = CAKeyframeAnimation(keyPath: "transform.scale.y")
-                animation.values = patterns[index]
-                animation.duration = 1.1 + Double(index) * 0.13
+                // Whole waves per loop, so it repeats without a jump.
+                let waves = [7.0, 9, 8, 11][index]
+                animation.values = (0..<Self.steps).map { step in
+                    NSNumber(value: 0.62 + 0.36 * sin(2 * .pi * waves * Double(step) / Double(Self.steps) + Double(index) * 1.7))
+                }
+                animation.duration = Double(Self.steps) / Self.stepsPerSecond
                 animation.repeatCount = .infinity
-                animation.calculationMode = .cubic
-                animation.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+                animation.calculationMode = .discrete
                 bar.add(animation, forKey: "bounce")
             }
         }

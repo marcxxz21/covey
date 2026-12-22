@@ -262,9 +262,12 @@ private struct ProgressRow: View {
     @State private var hovering = false
 
     var body: some View {
-        // Ticks only while this view exists, i.e. while the player is open.
-        TimelineView(.periodic(from: .now, by: track.isPlaying ? 0.5 : 60)) { context in
-            let live = track.elapsed(at: max(context.date, track.sampledAt))
+        // Ticks only while this view exists, i.e. while the player is open, and exactly when the
+        // song reaches a new second.
+        let lastSecond = track.sampledAt.addingTimeInterval(-track.position.truncatingRemainder(dividingBy: 1))
+        TimelineView(.periodic(from: lastSecond, by: track.isPlaying ? 1 : 3600)) { context in
+            // Nudged past the tick, so rounding down cannot land on the second before.
+            let live = track.elapsed(at: max(context.date.addingTimeInterval(0.02), track.sampledAt))
             let elapsed = scrub.map { $0 * track.duration } ?? live
             HStack(spacing: 8) {
                 Text(Self.format(elapsed)).frame(width: 40, alignment: .leading)
