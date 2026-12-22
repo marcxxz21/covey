@@ -16,8 +16,9 @@
 - **Timer**: start one from the menu bar or by right-clicking the notch. It counts down next to your music and chimes when done.
 - **Battery alerts**: charger in or out, 20% and 10% left, and Low Power Mode.
 - **Screens without a notch**: the same things appear in a small pill at the top.
+- **Pick your screen**: show Covey on all screens, or only the one you choose.
 
-It hides behind the notch when there's nothing to show. Browser audio, battery alerts and the pill can each be turned off from the bird in the menu bar.
+It hides behind the notch when there's nothing to show. Click the bird in the menu bar to choose the screen under **Show On**, or to turn off browser audio or battery alerts.
 
 ## Install
 You need a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later. It takes about two minutes.

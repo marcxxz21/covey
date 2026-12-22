@@ -99,9 +99,7 @@ final class IslandManager {
     func update() {
         var current: Set<CGDirectDisplayID> = []
         for screen in NSScreen.screens {
-            let key = NSDeviceDescriptionKey("NSScreenNumber")
-            guard let id = screen.deviceDescription[key] as? CGDirectDisplayID else { continue }
-            guard screen.safeAreaInsets.top > 0 || Setting.otherScreens.isOn else { continue }
+            guard let id = screen.displayID, ScreenChoice.includes(screen) else { continue }
             current.insert(id)
             let island = islands[id] ?? IslandController(hub: hub)
             islands[id] = island

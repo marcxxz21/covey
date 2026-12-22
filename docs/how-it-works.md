@@ -23,7 +23,7 @@ The only thing Covey downloads is the cover image, from the web address Spotify 
 | `Hub.swift` | Decides what the island shows, and how big it is |
 | `NotchController.swift` | One window per screen: finds the notch, resizes, handles the pointer |
 | `NotchView.swift`, `EqualizerBars.swift` | What you see |
-| `Settings.swift` | The on/off switches |
+| `Settings.swift` | The on/off switches, and which screens to use |
 | `scripts/make-icon.swift` | Draws the app icon |
 
 To try it without a music app, quit Covey and run:

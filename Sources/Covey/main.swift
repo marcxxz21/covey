@@ -1,7 +1,7 @@
 import AppKit
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let otherApps = SystemPlayer()
     // Add new players here.
     private lazy var hub = Hub(playback: PlaybackModel(sources: CommandLine.arguments.contains("--demo")
@@ -9,9 +9,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         : [ScriptedPlayer.spotify(), ScriptedPlayer.appleMusic(), otherApps]))
     private var islands: IslandManager?
     private var statusItem: NSStatusItem?
+    private let screenMenu = NSMenu()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         signal(SIGPIPE, SIG_IGN)   // writing to a helper that just died must not take Covey with it
+        ScreenChoice.migrate()
         islands = IslandManager(hub: hub)
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -32,6 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item.tag = minutes
         }
         menu.addItem(withTitle: "Start Timer", action: nil, keyEquivalent: "").submenu = timers
+        screenMenu.delegate = self
+        menu.addItem(withTitle: "Show On", action: nil, keyEquivalent: "").submenu = screenMenu
         menu.addItem(.separator())
         for setting in Setting.allCases {
             let item = menu.addItem(withTitle: setting.title, action: #selector(toggleSetting), keyEquivalent: "")
@@ -43,6 +47,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Automation Permission…", action: #selector(showPermission), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Quit Covey", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         return menu
+    }
+
+    /// Built each time it opens, because screens come and go.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        func add(_ title: String, _ screen: NSScreen?, isOn: Bool) {
+            let item = menu.addItem(withTitle: title, action: #selector(pickScreen), keyEquivalent: "")
+            item.target = self
+            item.representedObject = screen
+            item.state = isOn ? .on : .off
+        }
+        add("All Screens", nil, isOn: ScreenChoice.id == nil)
+        menu.addItem(.separator())
+        for screen in NSScreen.screens {
+            add(screen.localizedName, screen, isOn: screen.uuid == ScreenChoice.id)
+        }
+        if ScreenChoice.id != nil, !ScreenChoice.isConnected {
+            // No action, so it is greyed out.
+            menu.addItem(withTitle: "\(ScreenChoice.name) (not connected)", action: nil, keyEquivalent: "").state = .on
+        }
+    }
+
+    @objc private func pickScreen(_ item: NSMenuItem) {
+        ScreenChoice.pick(item.representedObject as? NSScreen)
+        applySettings()
     }
 
     private func applySettings() {
