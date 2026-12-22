@@ -30,6 +30,8 @@ Download `Covey-x.y.z.dmg` from the [latest release](https://github.com/marcxxz2
 ### 2. Open it, then click Done
 Open Covey from your Applications folder. macOS will say it can't verify Covey. That's expected: Covey is free and isn't registered with Apple. Click **Done**, not **Move to Trash**.
 
+<img src="docs/install-2-warning.png" width="253" alt="The macOS warning that Covey was not opened, with the Done button outlined">
+
 ### 3. Click Open Anyway
 Open **System Settings > Privacy & Security** and scroll down to **Security**. Next to the message about Covey, click **Open Anyway** and confirm.
 
