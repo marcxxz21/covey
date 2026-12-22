@@ -1,0 +1,269 @@
+import AppKit
+import Combine
+import SwiftUI
+
+/// Never takes focus, and may sit on top of the menu bar.
+private final class NotchPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
+private final class HoverHostingView<Content: View>: NSHostingView<Content> {
+    var onHoverChange: (() -> Void)?
+    var onSwipe: ((PlayerCommand) -> Void)?
+    private var swipe: CGFloat = 0
+    private var swipeUsed = false
+
+    /// Two-finger swipe skips tracks: fingers left for next, right for previous. Idea and threshold from Cove.
+    override func scrollWheel(with event: NSEvent) {
+        guard event.hasPreciseScrollingDeltas, event.momentumPhase.isEmpty else { return }
+        if event.phase.contains(.began) {
+            swipe = 0
+            swipeUsed = false
+        }
+        guard abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return }
+        // Follow the fingers whatever the "natural scrolling" setting is.
+        swipe += event.isDirectionInvertedFromDevice ? event.scrollingDeltaX : -event.scrollingDeltaX
+        if !swipeUsed, abs(swipe) > 45 {
+            swipeUsed = true
+            onSwipe?(swipe < 0 ? .next : .previous)
+        }
+    }
+
+    // The panel is never key, so without this the first click on a button would be swallowed.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for area in trackingAreas where area.owner === self && area.userInfo?["hover"] != nil {
+            removeTrackingArea(area)
+        }
+        addTrackingArea(NSTrackingArea(
+            rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: self, userInfo: ["hover": true]))
+    }
+
+    override func mouseEntered(with event: NSEvent) { super.mouseEntered(with: event); onHoverChange?() }
+    override func mouseExited(with event: NSEvent) { super.mouseExited(with: event); onHoverChange?() }
+}
+
+/// What one screen's island is drawing.
+@MainActor
+final class IslandState: ObservableObject {
+    @Published var presentation = Presentation()
+    @Published var metrics = NotchMetrics()
+}
+
+/// Keeps one island on every screen that should have one.
+@MainActor
+final class IslandManager {
+    private let hub: Hub
+    private(set) var islands: [CGDirectDisplayID: IslandController] = [:]
+
+    init(hub: Hub) {
+        self.hub = hub
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.update() }
+        }
+        update()
+    }
+
+    func update() {
+        var current: Set<CGDirectDisplayID> = []
+        for screen in NSScreen.screens {
+            let key = NSDeviceDescriptionKey("NSScreenNumber")
+            guard let id = screen.deviceDescription[key] as? CGDirectDisplayID else { continue }
+            guard screen.safeAreaInsets.top > 0 || Setting.otherScreens.isOn else { continue }
+            current.insert(id)
+            let island = islands[id] ?? IslandController(hub: hub)
+            islands[id] = island
+            island.place(on: screen)
+        }
+        for (id, island) in islands where !current.contains(id) {
+            island.close()
+            islands[id] = nil
+        }
+    }
+}
+
+/// Owns the window on one screen. The window is kept exactly as big as what is drawn, so clicks next
+/// to the island reach whatever is underneath; it only grows for the duration of an animation.
+@MainActor
+final class IslandController {
+    private static let animationTime: TimeInterval = 0.38
+    private static let openDelay: TimeInterval = 0.08   // ignore the pointer just passing by
+    private static let closeDelay: TimeInterval = 0.2
+
+    private let hub: Hub
+    private let panel: NotchPanel
+    private let state = IslandState()
+    private var topCenter = CGPoint.zero
+    private var pointerInside = false
+    private var changes: AnyCancellable?
+    private var menuObservers: [NSObjectProtocol] = []
+    private var settle: DispatchWorkItem?
+    private var hover: DispatchWorkItem?
+    private var expandedTimer: Timer?
+    private var ticks = 0
+    private var menuOpen = false
+
+    init(hub: Hub) {
+        self.hub = hub
+        panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                           backing: .buffered, defer: false)
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.animationBehavior = .none
+        panel.title = "Covey"
+
+        let view = HoverHostingView(rootView: NotchView(
+            state: state, model: hub.playback, timer: hub.timer, onClick: { [weak self] in self?.setPointerInside(true) }))
+        view.sizingOptions = []
+        view.safeAreaRegions = []   // otherwise content is pushed out from under the notch
+        view.onHoverChange = { [weak self] in self?.checkPointer() }
+        view.onSwipe = { [weak hub] in hub?.playback.send($0) }
+        panel.contentView = view
+
+        changes = hub.changed.sink { [weak self] in self?.update() }
+        // The right-click menu reaches outside the player; moving onto it must not close the player.
+        menuObservers = [(NSMenu.didBeginTrackingNotification, true), (NSMenu.didEndTrackingNotification, false)].map { name, open in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.menuOpen = open
+                    self?.checkPointer()
+                }
+            }
+        }
+    }
+
+    func close() {
+        changes = nil
+        menuObservers.forEach(NotificationCenter.default.removeObserver)
+        settle?.cancel()
+        hover?.cancel()
+        expandedTimer?.invalidate()
+        panel.close()
+    }
+
+    /// Sizes come from what macOS reports, never from a list of models.
+    func place(on screen: NSScreen) {
+        if let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea, screen.safeAreaInsets.top > 0 {
+            state.metrics = NotchMetrics(notch: CGSize(width: right.minX - left.maxX, height: screen.safeAreaInsets.top))
+            topCenter = CGPoint(x: (left.maxX + right.minX) / 2, y: screen.frame.maxY)
+            panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        } else {
+            // A pill that fits inside the menu bar, if this screen has one. Kept out of full-screen
+            // apps, where it would sit on top of a film; a real notch is black there anyway.
+            let menuBar = max(screen.frame.maxY - screen.visibleFrame.maxY, 30)
+            state.metrics = NotchMetrics(notch: CGSize(width: 40, height: min(menuBar - 4, 30)), hasNotch: false)
+            topCenter = CGPoint(x: screen.frame.midX.rounded(.down), y: screen.frame.maxY - 2)
+            panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenNone, .ignoresCycle]
+        }
+        settle?.cancel()
+        state.presentation = hub.presentation(pointerInside: pointerInside)
+        rest()
+    }
+
+    private func frame(for presentation: Presentation) -> NSRect {
+        let size = state.metrics.size(for: presentation)
+        return NSRect(x: topCenter.x - size.width / 2, y: topCenter.y - size.height, width: size.width, height: size.height)
+    }
+
+    /// Without a notch to hide behind, an idle island is simply gone.
+    private func isHidden(_ presentation: Presentation) -> Bool {
+        !state.metrics.hasNotch && presentation.mode == .idle && presentation.dot == nil
+    }
+
+    private func update() {
+        let new = hub.presentation(pointerInside: pointerInside)
+        guard new != state.presentation else { return }
+        transition(to: new)
+    }
+
+    private func transition(to new: Presentation) {
+        settle?.cancel()
+        let old = state.presentation
+        panel.setFrame(panel.frame.union(frame(for: new)), display: true)
+        if !panel.isVisible { panel.orderFrontRegardless() }
+        // While shrinking, the window is bigger than what is drawn: let clicks through until it has caught up.
+        panel.ignoresMouseEvents = new.mode != .expanded
+
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        withAnimation(reduceMotion ? nil : .spring(duration: Self.animationTime, bounce: 0)) {
+            state.presentation = new
+        }
+
+        let work = DispatchWorkItem { [weak self] in self?.rest() }
+        settle = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.animationTime + 0.05, execute: work)
+
+        if new.mode != .expanded {
+            expandedTimer?.invalidate()
+            expandedTimer = nil
+        } else if old.mode != .expanded {
+            startExpandedTimer()
+        }
+    }
+
+    /// The animation is over: shrink the window to exactly what is drawn.
+    private func rest() {
+        panel.setFrame(frame(for: state.presentation), display: true)
+        panel.ignoresMouseEvents = false
+        if isHidden(state.presentation) { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
+        checkPointer()
+    }
+
+    /// Runs only while the player is open: catches a missed "pointer left", and picks up seeks.
+    private func startExpandedTimer() {
+        hub.playback.refresh()
+        ticks = 0
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.checkPointer()
+                self.ticks += 1
+                if self.ticks % 6 == 0 { self.hub.playback.refresh() }
+            }
+        }
+        timer.tolerance = 0.1
+        expandedTimer = timer
+    }
+
+    /// Grown by a point because at the very top of the screen the pointer is on the frame's edge.
+    private var pointerIsOver: Bool {
+        !isHidden(state.presentation)
+            && frame(for: state.presentation).insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation)
+    }
+
+    private func checkPointer() {
+        // Keep still while a menu is open, or while a drag on the progress bar strays outside.
+        if menuOpen || (state.presentation.mode == .expanded && NSEvent.pressedMouseButtons != 0) { return }
+        let inside = pointerIsOver
+        guard inside != pointerInside else {
+            hover?.cancel()
+            hover = nil
+            return
+        }
+        guard hover == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            hover = nil
+            if pointerIsOver == inside { setPointerInside(inside) }
+        }
+        hover = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + (inside ? Self.openDelay : Self.closeDelay), execute: work)
+    }
+
+    private func setPointerInside(_ inside: Bool) {
+        guard pointerInside != inside else { return }
+        pointerInside = inside
+        update()
+    }
+}
