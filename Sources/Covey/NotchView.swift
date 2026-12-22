@@ -42,12 +42,10 @@ struct NotchView: View {
     private var notch: CGSize { metrics.notch }
     private var size: CGSize { metrics.size(for: shown) }
     private var smallCover: CGFloat { min(22, notch.height - 8) }
-    /// Space the camera/mic dot takes at the right end of the compact island.
-    private var dotSpace: CGFloat { !expanded && shown.dot != nil ? 12 : 0 }
 
     private var shape: NotchShape {
         metrics.hasNotch
-            ? NotchShape(flare: shown.mode == .idle && shown.dot == nil ? 0 : 6, radius: expanded ? 24 : 9)
+            ? NotchShape(flare: shown.mode == .idle ? 0 : 6, radius: expanded ? 24 : 9)
             : NotchShape(flare: 0, radius: expanded ? 24 : notch.height / 2, topRadius: 1)
     }
 
@@ -57,7 +55,6 @@ struct NotchView: View {
             if shown.mode != .idle, shown.music, let track = model.track { music(track) }
             if shown.timer { expanded ? AnyView(timerRow) : AnyView(compactTimer) }
             if let alert = shown.alert { alertRow(alert) }
-            if let dot = shown.dot { privacyDot(dot) }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
         .clipShape(shape)
@@ -71,7 +68,7 @@ struct NotchView: View {
             }
             Button("Quit Covey") { NSApp.terminate(nil) }
         }
-        .opacity(metrics.hasNotch || shown.mode != .idle || shown.dot != nil ? 1 : 0)
+        .opacity(metrics.hasNotch || shown.mode != .idle ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
     }
@@ -91,7 +88,7 @@ struct NotchView: View {
                 .frame(width: 16, height: 14)
                 .accessibilityHidden(true)
                 .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.trailing, expanded ? 26 : 16 + dotSpace)
+                .padding(.trailing, expanded ? 26 : 16)
                 .padding(.top, expanded ? metrics.topInset + 27 : (notch.height - 14) / 2)
                 .transition(.opacity)
         }
@@ -105,8 +102,7 @@ struct NotchView: View {
             Spacer(minLength: 0)
             right()
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 16 + dotSpace)
+        .padding(.horizontal, 16)
         .frame(height: notch.height)
         .transition(.opacity)
     }
@@ -131,17 +127,6 @@ struct NotchView: View {
         .foregroundStyle(alert.color)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(alert.label), \(alert.text)")
-    }
-
-    private func privacyDot(_ use: PrivacyUse) -> some View {
-        Circle()
-            .fill(use == .camera ? .green : .orange)
-            .frame(width: 6, height: 6)
-            .accessibilityLabel(use == .camera ? "Camera in use" : "Microphone in use")
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.trailing, expanded ? 26 : 14)
-            .padding(.top, expanded ? max((metrics.topInset - 6) / 2, 8) : (notch.height - 6) / 2)
-            .transition(.opacity)
     }
 
     // MARK: Open layout

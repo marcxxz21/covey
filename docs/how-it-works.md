@@ -1,7 +1,7 @@
 # How Covey works
 
 ## Staying light
-Covey waits to be told about changes instead of checking for them. Spotify, Apple Music and macOS announce when playback, the battery, the camera or the microphone changes. It re-reads the song position every 3 seconds, and only while the player is open. macOS draws the moving bars itself, and they stop with the music.
+Covey waits to be told about changes instead of checking for them. Spotify, Apple Music and macOS announce when playback or the battery changes. It re-reads the song position every 3 seconds, and only while the player is open. macOS draws the moving bars itself, and they stop with the music.
 
 Each window is exactly as big as what you see, so clicks beside the notch reach whatever is underneath.
 
@@ -9,7 +9,7 @@ Each window is exactly as big as what you see, so clicks beside the notch reach 
 Apple blocks normal apps from asking what other apps are playing. The system's own `/usr/bin/perl` may still ask, so Covey runs a small helper library inside it and reads the answers. Turning **Browser Audio** off stops the helper completely.
 
 ## Privacy
-The camera and mic dot only knows that a device is on, not what it records. The only thing Covey downloads is the cover image, from the web address Spotify gives for the song.
+The only thing Covey downloads is the cover image, from the web address Spotify gives for the song.
 
 ## The code
 | File | What it does |
@@ -19,7 +19,7 @@ The camera and mic dot only knows that a device is on, not what it records. The 
 | `SystemPlayer.swift`, `Helper/NowPlaying.m` | Browsers and other apps |
 | `DemoPlayer.swift` | A pretend player, for trying the interface |
 | `PlaybackModel.swift` | Picks the player to show |
-| `CountdownTimer.swift`, `PowerMonitor.swift`, `PrivacyMonitor.swift` | Timer, battery alerts, camera and mic dot |
+| `CountdownTimer.swift`, `PowerMonitor.swift` | Timer, battery alerts |
 | `Hub.swift` | Decides what the island shows, and how big it is |
 | `NotchController.swift` | One window per screen: finds the notch, resizes, handles the pointer |
 | `NotchView.swift`, `EqualizerBars.swift` | What you see |

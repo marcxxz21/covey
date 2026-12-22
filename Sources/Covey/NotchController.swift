@@ -207,7 +207,7 @@ final class IslandController {
 
     /// Without a notch to hide behind, an idle island is simply gone.
     private func isHidden(_ presentation: Presentation) -> Bool {
-        !state.metrics.hasNotch && presentation.mode == .idle && presentation.dot == nil
+        !state.metrics.hasNotch && presentation.mode == .idle
     }
 
     private func update() {

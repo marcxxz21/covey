@@ -3,13 +3,12 @@ import Foundation
 /// The on/off switches in the menu. All start on.
 enum Setting: String, CaseIterable {
     case browserAudio = "showOtherApps"
-    case batteryAlerts, privacyDot, otherScreens
+    case batteryAlerts, otherScreens
 
     var title: String {
         switch self {
         case .browserAudio: "Browser Audio"
         case .batteryAlerts: "Battery Alerts"
-        case .privacyDot: "Camera and Mic Dot"
         case .otherScreens: "Show on Screens Without a Notch"
         }
     }

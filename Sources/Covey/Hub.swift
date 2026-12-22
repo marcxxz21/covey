@@ -15,7 +15,6 @@ final class Hub {
     let playback: PlaybackModel
     let timer = CountdownTimer()
     let power = PowerMonitor()
-    let privacy = PrivacyMonitor()
     private(set) var alert: IslandAlert?
     /// Sent when the island may need a different shape.
     let changed = PassthroughSubject<Void, Never>()
@@ -33,13 +32,11 @@ final class Hub {
         power.onAlert = { [weak self] alert, seconds in
             if Setting.batteryAlerts.isOn { self?.show(alert, for: seconds) }
         }
-        privacy.onChange = { [weak self] in self?.changed.send() }
     }
 
     func start() {
         playback.start()
         power.start()
-        privacy.start()
     }
 
     func show(_ alert: IslandAlert, for seconds: TimeInterval) {
@@ -56,7 +53,6 @@ final class Hub {
 
     func presentation(pointerInside: Bool) -> Presentation {
         var p = Presentation()
-        p.dot = Setting.privacyDot.isOn ? privacy.use : nil
         let hasMusic = playback.track != nil
         if pointerInside, hasMusic || timer.isActive {
             p.mode = .expanded
@@ -81,7 +77,6 @@ struct Presentation: Equatable {
     var music = false
     var timer = false
     var alert: IslandAlert?
-    var dot: PrivacyUse?
 }
 
 /// Sizes for one screen.
@@ -98,9 +93,9 @@ struct NotchMetrics: Equatable {
     func size(for p: Presentation) -> CGSize {
         switch p.mode {
         case .idle:
-            return CGSize(width: notch.width + (p.dot == nil ? 0 : 44), height: notch.height)
+            return notch
         case .compact:
-            let wing: CGFloat = (p.alert != nil || p.timer ? 66 : notch.height + 8) + (p.dot == nil ? 0 : 12)
+            let wing: CGFloat = p.alert != nil || p.timer ? 66 : notch.height + 8
             return CGSize(width: notch.width + 2 * wing, height: notch.height)
         case .expanded:
             let content: CGFloat = (p.music ? 142 : 0) + (p.timer ? (p.music ? 46 : 64) : 0)

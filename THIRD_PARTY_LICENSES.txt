@@ -1,5 +1,5 @@
-Parts of NotchController.swift (swipe to skip), NotchView.swift (draggable progress bar), PowerMonitor.swift and
-PrivacyMonitor.swift (camera detection) are adapted from
+Parts of NotchController.swift (swipe to skip), NotchView.swift (draggable progress bar) and
+PowerMonitor.swift are adapted from
 Cove, https://github.com/euraphhh/cove-macos
 
 MIT License
