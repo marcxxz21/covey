@@ -25,17 +25,23 @@ You need a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later. It
 ### 1. Download and drag
 Download `Covey-x.y.z.dmg` from the [latest release](https://github.com/marcxxz21/covey/releases/latest) and open it. Drag **Covey** onto **Applications**.
 
-<img src="docs/install-1-drag.png" width="360" alt="The opened download, with Covey next to the Applications folder">
+<p align="center">
+  <img src="docs/install-1-drag.png" width="360" alt="The opened download, with Covey next to the Applications folder">
+</p>
 
 ### 2. Open it, then click Done
 Open Covey from your Applications folder. macOS will say it can't verify Covey. That's expected: Covey is free and isn't registered with Apple. Click **Done**, not **Move to Trash**.
 
-<img src="docs/install-2-warning.png" width="253" alt="The macOS warning that Covey was not opened, with the Done button outlined">
+<p align="center">
+  <img src="docs/install-2-warning.png" width="253" alt="The macOS warning that Covey was not opened, with the Done button outlined">
+</p>
 
 ### 3. Click Open Anyway
 Open **System Settings > Privacy & Security** and scroll down to **Security**. Next to the message about Covey, click **Open Anyway** and confirm.
 
-<img src="docs/install-3-open-anyway.png" width="460" alt="The Security section of System Settings, with an Open Anyway button for Covey">
+<p align="center">
+  <img src="docs/install-3-open-anyway.png" width="460" alt="The Security section of System Settings, with an Open Anyway button for Covey">
+</p>
 
 ### 4. Play something
 A small bird appears in your menu bar. Play a song and Covey shows up beside the notch. If macOS asks to let Covey control Spotify or Music, click **Allow**.
