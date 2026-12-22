@@ -19,7 +19,7 @@ Browser audio, battery alerts, the dot and the pill each have an on/off switch i
 
 For Macs with Apple silicon (M1 or later).
 
-1. Download the `.dmg` from the repo's **Releases** page and open it.
+1. Download the `.dmg` from the [latest release](https://github.com/marcxxz21/covey/releases/latest) and open it.
 2. Drag **Covey** onto **Applications**, then open it from there.
 3. The first time, macOS says it can't verify Covey, because the app isn't registered with Apple (that takes a paid developer account). Click **Done**, go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
 
@@ -93,3 +93,7 @@ The icon is drawn by `scripts/make-icon.swift`.
 Swipe-to-skip, the draggable progress bar, the battery alerts and the camera detection are adapted from [Cove](https://github.com/euraphhh/cove-macos) by Raphael Xavier (MIT). Its license is in `THIRD_PARTY_LICENSES.txt`.
 
 The idea of reading browser audio through `perl` comes from [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter). The helper here is written from scratch.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
