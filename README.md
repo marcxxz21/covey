@@ -20,13 +20,27 @@
 It hides behind the notch when there's nothing to show. Browser audio, battery alerts and the pill can each be turned off from the bird in the menu bar.
 
 ## Install
-Download the `.dmg` from the [latest release](https://github.com/marcxxz21/covey/releases/latest), open it, and drag **Covey** onto **Applications**.
+You need a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later. It takes about two minutes.
 
-The first time you open it, macOS says it can't verify Covey, because it isn't registered with Apple. Click **Done**, then go to **System Settings > Privacy & Security** and click **Open Anyway**.
+### 1. Download and drag
+Download `Covey-x.y.z.dmg` from the [latest release](https://github.com/marcxxz21/covey/releases/latest) and open it. Drag **Covey** onto **Applications**.
 
-**Requirements:** a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later.
+<img src="docs/install-1-drag.png" width="360" alt="The opened download, with Covey next to the Applications folder">
 
-To quit, click the bird in the menu bar and choose **Quit Covey**.
+### 2. Open it, then click Done
+Open Covey from your Applications folder. macOS will say it can't verify Covey. That's expected: Covey is free and isn't registered with Apple. Click **Done**, not **Move to Trash**.
+
+### 3. Click Open Anyway
+Open **System Settings > Privacy & Security** and scroll down to **Security**. Next to the message about Covey, click **Open Anyway** and confirm.
+
+<img src="docs/install-3-open-anyway.png" width="460" alt="The Security section of System Settings, with an Open Anyway button for Covey">
+
+### 4. Play something
+A small bird appears in your menu bar. Play a song and Covey shows up beside the notch. If macOS asks to let Covey control Spotify or Music, click **Allow**.
+
+**To update,** download the new version and replace the old one in Applications. You may need to repeat steps 2 and 3.
+
+**To quit,** click the bird in the menu bar and choose **Quit Covey**.
 
 ## Permissions
 | Feature | Permission |
