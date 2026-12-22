@@ -21,6 +21,7 @@ final class SystemPlayer: PlayerSource {
     private var helper: Process?
     private var input: FileHandle?
     private var artwork: (id: String, data: Data)?
+    private var app: String?
     private var restarts = 0
 
     /// Turns the whole feature on or off; off means the helper is not running at all.
@@ -34,6 +35,8 @@ final class SystemPlayer: PlayerSource {
 
     func start() {}
     func refresh() { write("refresh") }
+    /// The browser itself; macOS does not say which tab is playing.
+    func open() { if let app { openApp(app) } }
     func seek(to position: TimeInterval) { write("seek \(max(position, 0))") }
 
     func send(_ command: PlayerCommand) {
@@ -41,6 +44,7 @@ final class SystemPlayer: PlayerSource {
         case .playPause: write("toggle")
         case .next: write("next")
         case .previous: write("previous")
+        case .shuffle, .favorite: break   // never offered, see Track
         }
     }
 
@@ -114,6 +118,7 @@ final class SystemPlayer: PlayerSource {
             onUpdate?(.stopped)
             return
         }
+        app = message.app
         if let id = message.artworkID, let text = message.artwork, let data = Data(base64Encoded: text) {
             artwork = (id, data)
         }

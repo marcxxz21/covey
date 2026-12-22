@@ -8,9 +8,12 @@ final class ScriptedPlayer: PlayerSource {
 
     private let bundleID: String
     private let notification: Notification.Name
-    /// Returns {is playing, title, artist, duration in seconds, position, artwork url}, or {} if stopped.
+    /// Returns {is playing, title, artist, duration in seconds, position, artwork url, is shuffling,
+    /// is favorite}, or {} if stopped. The last two are "" when the player cannot tell.
     private let stateScript: String
     private let previousCommand: String
+    private let shuffleCommand: String
+    private let favoriteCommand: String?
     private let artworkScript: String?
 
     /// AppleScript calls block (for as long as the permission prompt is open), so they stay
@@ -20,15 +23,19 @@ final class ScriptedPlayer: PlayerSource {
     private var last: Track?                              // only touched on main
 
     private init(name: String, bundleID: String, notification: String,
-                 stateScript: String, previousCommand: String, artworkScript: String? = nil) {
+                 stateScript: String, previousCommand: String, shuffleCommand: String,
+                 favoriteCommand: String? = nil, artworkScript: String? = nil) {
         self.name = name
         self.bundleID = bundleID
         self.notification = Notification.Name(notification)
         self.stateScript = stateScript
         self.previousCommand = previousCommand
+        self.shuffleCommand = shuffleCommand
+        self.favoriteCommand = favoriteCommand
         self.artworkScript = artworkScript
     }
 
+    /// Spotify has no script command for liking a song, so it gets no favorite button.
     static func spotify() -> ScriptedPlayer {
         ScriptedPlayer(
             name: "Spotify",
@@ -41,11 +48,13 @@ final class ScriptedPlayer: PlayerSource {
                 try
                     set art to artwork url of t
                 end try
-                return {player state is playing, name of t, artist of t, (duration of t) / 1000, player position, art}
+                return {player state is playing, name of t, artist of t, (duration of t) / 1000, player position, art, shuffling, ""}
                 """,
-            previousCommand: "previous track")
+            previousCommand: "previous track",
+            shuffleCommand: "set shuffling to not shuffling")
     }
 
+    /// «property pLov» is "favorited". Older versions of Music call it "loved", and the code works in both.
     static func appleMusic() -> ScriptedPlayer {
         ScriptedPlayer(
             name: "Music",
@@ -54,9 +63,15 @@ final class ScriptedPlayer: PlayerSource {
             stateScript: """
                 if player state is stopped then return {}
                 set t to current track
-                return {player state is playing, name of t, artist of t, duration of t, player position, ""}
+                set fav to ""
+                try
+                    set fav to «property pLov» of t
+                end try
+                return {player state is playing, name of t, artist of t, duration of t, player position, "", shuffle enabled, fav}
                 """,
             previousCommand: "back track",
+            shuffleCommand: "set shuffle enabled to not shuffle enabled",
+            favoriteCommand: "set «property pLov» of current track to not («property pLov» of current track)",
             artworkScript: "return raw data of artwork 1 of current track")
     }
 
@@ -99,6 +114,8 @@ final class ScriptedPlayer: PlayerSource {
                 track.position = last.elapsed(at: track.sampledAt)
             }
             if sameSong { track.artworkURL = last?.artworkURL }
+            track.isShuffling = last?.isShuffling
+            track.isFavorite = last?.isFavorite.map { sameSong && $0 }
             emit(.track(track))
         }
         refresh()
@@ -109,12 +126,17 @@ final class ScriptedPlayer: PlayerSource {
         run(stateScript) { [weak self] result in
             if case .success = result { self?.onUpdate?(.permissionGranted) }
             switch result {
-            case .success(let list) where list.numberOfItems >= 6:
+            case .success(let list) where list.numberOfItems >= 8:
                 let text = { (i: Int) in list.atIndex(i)?.stringValue ?? "" }
+                let flag = { (i: Int) -> Bool? in
+                    guard let item = list.atIndex(i), item.descriptorType != typeUnicodeText else { return nil }
+                    return item.booleanValue
+                }
                 let number = { (i: Int) in list.atIndex(i)?.doubleValue ?? 0 }
                 self?.emit(.track(Track(
                     title: text(2), artist: text(3), isPlaying: list.atIndex(1)?.booleanValue ?? false,
-                    duration: number(4), position: number(5), artworkURL: URL(string: text(6)))))
+                    duration: number(4), position: number(5), artworkURL: URL(string: text(6)),
+                    isShuffling: flag(7), isFavorite: flag(8))))
             case .success:
                 self?.emit(.stopped)
             case .failure(let error) where error.code == Int(errAEEventNotPermitted):
@@ -128,13 +150,17 @@ final class ScriptedPlayer: PlayerSource {
 
     func send(_ command: PlayerCommand) {
         guard isRunning else { return }
-        let verb = switch command {
-        case .playPause: "playpause"
-        case .next: "next track"
-        case .previous: previousCommand
+        switch command {
+        case .playPause: perform("playpause")
+        case .next: perform("next track")
+        case .previous: perform(previousCommand)
+        // These take a moment to show up in the player's own answer.
+        case .shuffle: perform(shuffleCommand, refreshAfter: 0.4)
+        case .favorite: if let favoriteCommand { perform(favoriteCommand, refreshAfter: 0.4) }
         }
-        perform(verb)
     }
+
+    func open() { openApp(bundleID) }
 
     func seek(to position: TimeInterval) {
         guard isRunning else { return }
@@ -142,10 +168,12 @@ final class ScriptedPlayer: PlayerSource {
         perform("set player position to \(max(position, 0))", cache: false)
     }
 
-    private func perform(_ body: String, cache: Bool = true) {
+    private func perform(_ body: String, cache: Bool = true, refreshAfter delay: TimeInterval = 0) {
         run(body, cache: cache) { [weak self] result in
             if case .failure(let error) = result, error.code == Int(errAEEventNotPermitted) {
                 self?.onUpdate?(.permissionDenied)
+            } else if delay > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self?.refresh() }
             } else {
                 self?.refresh()
             }

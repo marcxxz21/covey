@@ -12,6 +12,8 @@
 ## What it does
 - **Music**: the cover and moving bars sit beside the notch. Hover for the full player, with a progress bar you can drag.
 - **Works with** Spotify, Apple Music, and YouTube or other audio from your browser.
+- **Shuffle and favorite**: turn shuffle on or off in Spotify and Apple Music, and star a song in Apple Music.
+- **Go to the app**: click the cover or title to open the app that's playing.
 - **Swipe to skip**: swipe two fingers sideways on the player.
 - **Timer**: start one from the menu bar or by right-clicking the notch. It counts down next to your music and chimes when done.
 - **Battery alerts**: charger in or out, 20% and 10% left, and Low Power Mode.
@@ -61,6 +63,7 @@ If you clicked **Don't Allow**, turn it on in **System Settings > Privacy & Secu
 
 ## Good to know
 - Browser audio relies on an unofficial route that a macOS update could close. Spotify and Apple Music don't depend on it.
+- There's no favorite button for Spotify, because Spotify doesn't let other apps like a song without signing in. Click the song to open Spotify and like it there.
 - On a single YouTube video, previous and next may do nothing. That's up to the website.
 - A timer is lost if you quit Covey. If the Mac is asleep when it ends, it rings on wake.
 

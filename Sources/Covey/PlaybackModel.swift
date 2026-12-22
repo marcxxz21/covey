@@ -39,8 +39,14 @@ final class PlaybackModel: ObservableObject {
         }
     }
 
-    func send(_ command: PlayerCommand) { active?.send(command) }
+    func send(_ command: PlayerCommand) {
+        // Light up at once; the player's own answer follows and corrects it.
+        if command == .shuffle { track?.isShuffling?.toggle() }
+        if command == .favorite { track?.isFavorite?.toggle() }
+        active?.send(command)
+    }
     func refresh() { active?.refresh() }
+    func openPlayer() { active?.open() }
 
     func seek(to position: TimeInterval) {
         // Move at once; the player's own answer follows and corrects it.

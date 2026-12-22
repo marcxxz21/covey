@@ -77,11 +77,13 @@ struct NotchView: View {
     @ViewBuilder private func music(_ track: Track) -> some View {
         if expanded {
             details(track).transition(.opacity)
+            openButton.transition(.opacity)
         }
         cover
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, expanded ? 26 : 14)
             .padding(.top, expanded ? metrics.topInset + 6 : (notch.height - smallCover) / 2)
+            .allowsHitTesting(!expanded)   // clicks belong to `openButton` underneath
             .transition(.opacity)
         if expanded || !shown.timer {   // the countdown takes the bars' place in the small layout
             EqualizerBars(isPlaying: track.isPlaying, color: model.tint)
@@ -90,6 +92,7 @@ struct NotchView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.trailing, expanded ? 26 : 16)
                 .padding(.top, expanded ? metrics.topInset + 27 : (notch.height - 14) / 2)
+                .allowsHitTesting(!expanded)
                 .transition(.opacity)
         }
     }
@@ -192,13 +195,39 @@ struct NotchView: View {
         .frame(width: metrics.hasNotch ? notch.width + 182 : 360)
     }
 
+    /// Lies over the cover and title: click the song to go to the app that plays it.
+    private var openButton: some View {
+        Button(action: model.openPlayer) { Color.clear }
+            .buttonStyle(OpenStyle())
+            .frame(width: size.width - 40, height: 64)
+            .padding(.top, metrics.topInset + 2)
+            .help("Open \(model.playerName)")
+            .accessibilityLabel("Open \(model.playerName)")
+    }
+
     private func controls(_ track: Track) -> some View {
         HStack(spacing: 20) {
+            toggle("shuffle", "Shuffle", isOn: track.isShuffling) { model.send(.shuffle) }
             button("backward.fill", "Previous", size: 16) { model.send(.previous) }
             button(track.isPlaying ? "pause.fill" : "play.fill", track.isPlaying ? "Pause" : "Play", size: 22) {
                 model.send(.playPause)
             }
             button("forward.fill", "Next", size: 16) { model.send(.next) }
+            toggle(track.isFavorite == true ? "star.fill" : "star", "Favorite", isOn: track.isFavorite) { model.send(.favorite) }
+        }
+    }
+
+    /// Leaves its place empty when the player does not have it, so the other buttons stay centred.
+    @ViewBuilder private func toggle(_ symbol: String, _ label: String, isOn: Bool?, action: @escaping () -> Void) -> some View {
+        if let isOn {
+            Button(action: action) {
+                Image(systemName: symbol).font(.system(size: 14, weight: .medium))
+            }
+            .buttonStyle(ControlStyle(color: isOn ? model.tint : .white.opacity(0.5), dot: isOn))
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+        } else {
+            Color.clear.frame(width: 44, height: 36)
         }
     }
 
@@ -226,16 +255,35 @@ func openAutomationSettings() {
 }
 
 private struct ControlStyle: ButtonStyle {
+    var color = Color.white
+    /// Marks a switch that is on, for covers whose tint is close to white.
+    var dot = false
     @State private var hovering = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(.white)
+            .foregroundStyle(color)
             .frame(width: 44, height: 36)
+            .overlay(alignment: .bottom) {
+                Circle().fill(color).frame(width: 3, height: 3).padding(.bottom, 4).opacity(dot ? 1 : 0)
+            }
             .background(.white.opacity(hovering ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(Rectangle())
             .scaleEffect(configuration.isPressed ? 0.9 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .animation(.easeOut(duration: 0.12), value: hovering)
+            .onHover { hovering = $0 }
+    }
+}
+
+private struct OpenStyle: ButtonStyle {
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(.white.opacity(configuration.isPressed ? 0.16 : hovering ? 0.09 : 0),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.12), value: hovering)
             .onHover { hovering = $0 }
     }

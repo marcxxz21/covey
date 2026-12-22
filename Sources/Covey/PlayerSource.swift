@@ -11,6 +11,9 @@ struct Track: Equatable {
     var rate = 1.0
     var sampledAt = Date()
     var artworkURL: URL?
+    /// On or off, or nil when the player has no such thing. Then there is no button for it either.
+    var isShuffling: Bool?
+    var isFavorite: Bool?
 
     /// Changes when the song changes, not when it is paused or seeked.
     var songKey: String { "\(title)\n\(artist)" }
@@ -21,7 +24,7 @@ struct Track: Equatable {
     }
 }
 
-enum PlayerCommand { case playPause, next, previous }
+enum PlayerCommand { case playPause, next, previous, shuffle, favorite }
 
 enum PlayerUpdate {
     case track(Track)
@@ -44,5 +47,14 @@ protocol PlayerSource: AnyObject {
     func refresh()
     func send(_ command: PlayerCommand)
     func seek(to position: TimeInterval)
+    /// Brings the player's own window to the front.
+    func open()
     func loadArtwork(for track: Track) async -> Data?
+}
+
+/// Like clicking the app in the Dock: brings it forward, and gives it a window again if it had none.
+func openApp(_ bundleID: String) {
+    let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.bundleURL
+    guard let url = running ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
+    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
 }

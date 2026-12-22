@@ -52,6 +52,11 @@ static void report(NSDictionary *info, BOOL playing, id client) {
         return;
     }
     id bundle = [client respondsToSelector:@selector(bundleIdentifier)] ? [client bundleIdentifier] : nil;
+    // Safari plays through a helper process; its parent is the app people know.
+    if ([client respondsToSelector:NSSelectorFromString(@"parentApplicationBundleIdentifier")]) {
+        NSString *parent = [client valueForKey:@"parentApplicationBundleIdentifier"];
+        if ([parent isKindOfClass:NSString.class] && parent.length) bundle = parent;
+    }
     NSDate *sampled = info[@"kMRMediaRemoteNowPlayingInfoTimestamp"];
     double rate = num(@"PlaybackRate");
     NSMutableDictionary *out = [@{

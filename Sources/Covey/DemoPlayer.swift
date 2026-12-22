@@ -11,6 +11,8 @@ final class DemoPlayer: PlayerSource {
         ("Short One", "Test Artist", 20, .systemPink),
     ]
     private var index = 0
+    private var shuffling = false
+    private var favorites: Set<Int> = []
     private lazy var track = song()
 
     func start() { refresh() }
@@ -25,10 +27,18 @@ final class DemoPlayer: PlayerSource {
         case .next, .previous:
             index = (index + (command == .next ? 1 : songs.count - 1)) % songs.count
             track = song()
+        case .shuffle:
+            shuffling.toggle()
+            track.isShuffling = shuffling
+        case .favorite:
+            favorites.formSymmetricDifference([index])
+            track.isFavorite = favorites.contains(index)
         }
         NSLog("Covey demo: %@, playing: %d", track.title, track.isPlaying ? 1 : 0)
         refresh()
     }
+
+    func open() { NSLog("Covey demo: open") }
 
     func seek(to position: TimeInterval) {
         track.position = position
@@ -47,6 +57,7 @@ final class DemoPlayer: PlayerSource {
 
     private func song() -> Track {
         Track(title: songs[index].title, artist: songs[index].artist, isPlaying: true,
-              duration: songs[index].duration, position: 0)
+              duration: songs[index].duration, position: 0,
+              isShuffling: shuffling, isFavorite: favorites.contains(index))
     }
 }
