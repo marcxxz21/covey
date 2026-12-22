@@ -19,7 +19,8 @@ The only thing Covey downloads is the cover image, from the web address Spotify 
 | `SystemPlayer.swift`, `Helper/NowPlaying.m` | Browsers and other apps |
 | `DemoPlayer.swift` | A pretend player, for trying the interface |
 | `PlaybackModel.swift` | Picks the player to show |
-| `CountdownTimer.swift`, `PowerMonitor.swift` | Timer, battery alerts |
+| `CountdownTimer.swift`, `CustomTimer.swift` | Timer, and the window to type your own time |
+| `PowerMonitor.swift` | Battery alerts |
 | `Hub.swift` | Decides what the island shows, and how big it is |
 | `NotchController.swift` | One window per screen: finds the notch, resizes, handles the pointer |
 | `NotchView.swift`, `EqualizerBars.swift` | What you see |

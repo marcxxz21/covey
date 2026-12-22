@@ -65,6 +65,8 @@ struct NotchView: View {
                 ForEach(CountdownTimer.presets, id: \.self) { minutes in
                     Button("\(minutes) min") { timer.start(TimeInterval(minutes * 60)) }
                 }
+                Divider()
+                Button("Custom…") { CustomTimerWindow.show(for: timer) }
             }
             Button("Quit Covey") { NSApp.terminate(nil) }
         }
@@ -117,7 +119,8 @@ struct NotchView: View {
                     .font(.system(size: 14, weight: .semibold)).foregroundStyle(.orange)
             }
         } _: {
-            CountdownText(timer: timer, size: 13)
+            // Smaller from ten hours up, or it would run under the notch.
+            CountdownText(timer: timer, size: timer.remaining(at: Date()) >= 36000 ? 11 : 13)
         }
     }
 

@@ -33,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.target = self
             item.tag = minutes
         }
+        timers.addItem(.separator())
+        timers.addItem(withTitle: "Custom…", action: #selector(customTimer), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Start Timer", action: nil, keyEquivalent: "").submenu = timers
         screenMenu.delegate = self
         menu.addItem(withTitle: "Show On", action: nil, keyEquivalent: "").submenu = screenMenu
@@ -81,6 +83,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func startTimer(_ item: NSMenuItem) { hub.timer.start(TimeInterval(item.tag * 60)) }
+
+    @objc private func customTimer() { CustomTimerWindow.show(for: hub.timer) }
 
     @objc private func toggleSetting(_ item: NSMenuItem) {
         guard let setting = (item.representedObject as? String).flatMap(Setting.init) else { return }

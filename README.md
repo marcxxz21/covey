@@ -15,7 +15,7 @@
 - **Shuffle and favorite**: turn shuffle on or off in Spotify and Apple Music, and star a song in Apple Music.
 - **Go to the app**: click the cover or title to open the app that's playing.
 - **Swipe to skip**: swipe two fingers sideways on the player.
-- **Timer**: start one from the menu bar or by right-clicking the notch. It counts down next to your music and chimes when done.
+- **Timer**: pick a preset or type any time under **Custom…**, from the menu bar or by right-clicking the notch. It counts down next to your music and chimes when done.
 - **Battery alerts**: charger in or out, 20% and 10% left, and Low Power Mode.
 - **Screens without a notch**: the same things appear in a small pill at the top.
 - **Pick your screen**: show Covey on all screens, or only the one you choose.
