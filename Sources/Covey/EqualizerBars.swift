@@ -15,8 +15,8 @@ struct EqualizerBars: NSViewRepresentable {
 
     final class BarsView: NSView {
         static let size = CGSize(width: 16, height: 14)
-        private static let steps = 48
-        private static let stepsPerSecond = 6.0
+        private static let steps = 64
+        private static let stepsPerSecond = 8.0
         private var bars: [CALayer] = []
         private var animating = false
         private var isPlaying = false
@@ -58,8 +58,8 @@ struct EqualizerBars: NSViewRepresentable {
                 bar.removeAllAnimations()
                 guard should else { continue }
                 let animation = CAKeyframeAnimation(keyPath: "transform.scale.y")
-                // Whole waves per loop, so it repeats without a jump.
-                let waves = [7.0, 9, 8, 11][index]
+                // Whole waves per loop, so it repeats without a jump. Slow ones, so each step is small.
+                let waves = [5.0, 6, 4, 7][index]
                 animation.values = (0..<Self.steps).map { step in
                     NSNumber(value: 0.62 + 0.36 * sin(2 * .pi * waves * Double(step) / Double(Self.steps) + Double(index) * 1.7))
                 }

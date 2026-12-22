@@ -1,7 +1,7 @@
 # How Covey works
 
 ## Staying light
-Covey waits to be told about changes instead of checking for them. Spotify, Apple Music and macOS announce when playback or the battery changes. While the player is open, it redraws the time once a second and re-reads the song position every 3 seconds. The moving bars are the one thing that costs something for as long as music plays: macOS draws them, and every redraw takes a little work. So they step together six times a second instead of gliding, and stop with the music.
+Covey waits to be told about changes instead of checking for them. Spotify, Apple Music and macOS announce when playback or the battery changes. While the player is open, it redraws the time once a second and re-reads the song position every 3 seconds. The moving bars are the one thing that costs something for as long as music plays: macOS draws them, and every redraw takes a little work. So they step together eight times a second instead of gliding, and stop with the music.
 
 Each window is exactly as big as what you see, so clicks beside the notch reach whatever is underneath.
 
