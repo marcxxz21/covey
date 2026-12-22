@@ -6,7 +6,7 @@
 <p align="center">Your music, in your MacBook's notch. Free, small and open source.</p>
 
 <p align="center">
-  <img src="docs/demo.gif" width="700" alt="Covey in the notch: music playing, the player opening on hover, a timer, battery alerts and the camera dot">
+  <img src="docs/demo.gif" width="700" alt="Covey in the notch: a song playing, the player opening on hover, dragging the progress bar, a timer, battery alerts and the camera dot">
 </p>
 
 ## What it does
@@ -53,6 +53,8 @@ You need Apple's Command Line Tools (`xcode-select --install`), not the full Xco
 
 ## Credits
 Inspired by [Cove](https://github.com/euraphhh/cove-macos) by Raphael Xavier. Swipe-to-skip, the draggable progress bar, the battery alerts and the camera detection are adapted from it (MIT, see [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)). The way browser audio is read comes from [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter).
+
+The song and cover in the demo ("Chest Pain (I Love)" by Malcolm Todd) belong to their owners and are only there to show the app. They aren't covered by the license below.
 
 ## License
 [MIT](LICENSE)
