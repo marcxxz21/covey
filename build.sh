@@ -8,6 +8,7 @@ app=dist/Covey.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "$(swift build -c release --show-bin-path)/Covey" "$app/Contents/MacOS/"
+strip -S "$app/Contents/MacOS/Covey"   # debugging notes, which name folders on this Mac
 cp Info.plist "$app/Contents/"
 cp Resources/Covey.icns THIRD_PARTY_LICENSES.txt "$app/Contents/Resources/"
 # arm64e because /usr/bin/perl, which loads this, is arm64e.
