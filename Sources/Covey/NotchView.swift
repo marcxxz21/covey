@@ -34,7 +34,9 @@ struct NotchView: View {
     @ObservedObject var state: IslandState
     @ObservedObject var model: PlaybackModel
     @ObservedObject var timer: CountdownTimer
+    @ObservedObject var shelf: FileShelf
     var onClick: () -> Void
+    var onTray: () -> Void
 
     private var shown: Presentation { state.presentation }
     private var metrics: NotchMetrics { state.metrics }
@@ -54,6 +56,9 @@ struct NotchView: View {
             Color.black
             if shown.mode != .idle, shown.music, let track = model.track { music(track) }
             if shown.timer { expanded ? AnyView(timerRow) : AnyView(compactTimer) }
+            if shown.files, shown.mode == .compact { compactFiles }
+            if shown.filesOpen { files }
+            if expanded, shown.files, !shown.dropping { trayPlace }
             if let alert = shown.alert { alertRow(alert) }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
@@ -68,9 +73,12 @@ struct NotchView: View {
                 Divider()
                 Button("Custom…") { CustomTimerWindow.show(for: timer) }
             }
+            if !shelf.files.isEmpty {
+                Button("Remove All Files", action: shelf.removeAll)
+            }
             Button("Quit Covey") { NSApp.terminate(nil) }
         }
-        .opacity(metrics.hasNotch || shown.mode != .idle ? 1 : 0)
+        .opacity(metrics.hasNotch || shown.mode != .idle ? 1 : shown.files ? 0.02 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
     }
@@ -124,6 +132,28 @@ struct NotchView: View {
         }
     }
 
+    /// Tray and number together: beside the camera, or in the middle of a pill.
+    private var compactFiles: some View {
+        trayLabel
+            .foregroundStyle(.white.opacity(0.85))
+            .frame(maxWidth: .infinity, alignment: metrics.hasNotch ? .trailing : .center)
+            .padding(.trailing, metrics.hasNotch ? 14 : 0)
+            .frame(height: notch.height)
+            .transition(.opacity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Files held: \(heldCount)")
+    }
+
+    private var heldCount: Int { shelf.files.count + shelf.arriving }
+
+    private var trayLabel: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "tray.full").font(.system(size: 12, weight: .medium))
+            Text("\(heldCount)").font(.system(size: 12, weight: .semibold).monospacedDigit())
+        }
+        .fixedSize()
+    }
+
     private func alertRow(_ alert: IslandAlert) -> some View {
         ends {
             Image(systemName: alert.icon).symbolRenderingMode(.monochrome).font(.system(size: 14, weight: .semibold))
@@ -141,6 +171,7 @@ struct NotchView: View {
         HStack(spacing: 8) {
             CountdownText(timer: timer, size: shown.music ? 20 : 28)
             Spacer(minLength: 0)
+            if shown.files, !shown.music, !metrics.hasNotch { trayButton }
             Button("+1 min") { timer.add(60) }
                 .buttonStyle(TimerButtonStyle())
             Button { timer.togglePause() } label: { Image(systemName: timer.isPaused ? "play.fill" : "pause.fill") }
@@ -154,6 +185,39 @@ struct NotchView: View {
         .frame(width: size.width, height: shown.music ? 34 : 52)
         .padding(.top, metrics.topInset + (shown.music ? 138 : 2))
         .transition(.opacity)
+    }
+
+    /// Beside the camera, where the open player is empty. A pill has no such place, so there it sits
+    /// next to the bars, or in the timer's row.
+    @ViewBuilder private var trayPlace: some View {
+        if metrics.hasNotch {
+            trayButton
+                .frame(height: notch.height)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, 19)
+                .transition(.opacity)
+        } else if shown.music {
+            trayButton
+                .frame(height: 56)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, 26 + 16 + 8)
+                .padding(.top, metrics.topInset + 6)
+                .transition(.opacity)
+        }
+    }
+
+    private var trayButton: some View {
+        Button(action: onTray) { trayLabel }
+        .buttonStyle(TrayStyle(isOn: shown.filesOpen))
+        .help(shown.filesOpen ? "Hide Files" : "Show Files")
+        .accessibilityLabel(shown.filesOpen ? "Hide files" : "Show files, \(heldCount) held")
+    }
+
+    private var files: some View {
+        ShelfView(shelf: shelf, isDropping: shown.dropping)
+            .frame(width: size.width, height: 80, alignment: .bottom)
+            .padding(.top, metrics.topInset + metrics.shelfTop(for: shown))
+            .transition(.opacity)
     }
 
     private var cover: some View {
@@ -183,7 +247,7 @@ struct NotchView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: 56)
             .padding(.leading, 56 + 12)
-            .padding(.trailing, 16 + 12)
+            .padding(.trailing, 16 + 12 + (shown.files && !metrics.hasNotch ? 48 : 0))
 
             if model.needsPermission {
                 permissionHint
@@ -286,6 +350,24 @@ private struct OpenStyle: ButtonStyle {
         configuration.label
             .background(.white.opacity(configuration.isPressed ? 0.16 : hovering ? 0.09 : 0),
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
+            .animation(.easeOut(duration: 0.12), value: hovering)
+            .onHover { hovering = $0 }
+    }
+}
+
+private struct TrayStyle: ButtonStyle {
+    var isOn: Bool
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.white.opacity(isOn || hovering ? 1 : 0.65))
+            .fixedSize()
+            .padding(.horizontal, 7)
+            .frame(height: 22)
+            .background(.white.opacity(configuration.isPressed ? 0.24 : isOn || hovering ? 0.14 : 0),
+                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.12), value: hovering)
             .onHover { hovering = $0 }

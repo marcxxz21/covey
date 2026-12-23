@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var islands: IslandManager?
     private var statusItem: NSStatusItem?
     private let screenMenu = NSMenu()
+    private let holdMenu = NSMenu()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         signal(SIGPIPE, SIG_IGN)   // writing to a helper that just died must not take Covey with it
@@ -38,6 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(withTitle: "Start Timer", action: nil, keyEquivalent: "").submenu = timers
         screenMenu.delegate = self
         menu.addItem(withTitle: "Show On", action: nil, keyEquivalent: "").submenu = screenMenu
+        holdMenu.delegate = self
+        menu.addItem(withTitle: "Hold Files For", action: nil, keyEquivalent: "").submenu = holdMenu
         menu.addItem(.separator())
         for setting in Setting.allCases {
             let item = menu.addItem(withTitle: setting.title, action: #selector(toggleSetting), keyEquivalent: "")
@@ -51,9 +54,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return menu
     }
 
-    /// Built each time it opens, because screens come and go.
+    /// Built each time they open, because screens and files come and go.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        if menu === holdMenu { return fillHoldMenu() }
         func add(_ title: String, _ screen: NSScreen?, isOn: Bool) {
             let item = menu.addItem(withTitle: title, action: #selector(pickScreen), keyEquivalent: "")
             item.target = self
@@ -70,6 +74,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(withTitle: "\(ScreenChoice.name) (not connected)", action: nil, keyEquivalent: "").state = .on
         }
     }
+
+    private func fillHoldMenu() {
+        for time in HoldTime.allCases {
+            let item = holdMenu.addItem(withTitle: time.title, action: #selector(pickHoldTime), keyEquivalent: "")
+            item.target = self
+            item.representedObject = time.rawValue
+            item.state = time == .current ? .on : .off
+        }
+        holdMenu.addItem(.separator())
+        let remove = holdMenu.addItem(withTitle: "Remove All Files", action: nil, keyEquivalent: "")
+        if !hub.shelf.files.isEmpty {   // greyed out without an action
+            remove.action = #selector(removeFiles)
+            remove.target = self
+        }
+    }
+
+    @objc private func pickHoldTime(_ item: NSMenuItem) {
+        guard let time = (item.representedObject as? String).flatMap(HoldTime.init) else { return }
+        HoldTime.current = time
+        hub.shelf.refresh()
+    }
+
+    @objc private func removeFiles() { hub.shelf.removeAll() }
 
     @objc private func pickScreen(_ item: NSMenuItem) {
         ScreenChoice.pick(item.representedObject as? NSScreen)

@@ -15,16 +15,23 @@ final class Hub {
     let playback: PlaybackModel
     let timer = CountdownTimer()
     let power = PowerMonitor()
+    let shelf = FileShelf()
     private(set) var alert: IslandAlert?
     /// Sent when the island may need a different shape.
     let changed = PassthroughSubject<Void, Never>()
 
     private var alertTimer: Timer?
+    /// Something was just dropped: the tray shows for a moment.
+    private var dropTimer: Timer?
 
     init(playback: PlaybackModel) {
         self.playback = playback
         playback.onChange = { [weak self] in self?.changed.send() }
         timer.onChange = { [weak self] in self?.changed.send() }
+        shelf.onChange = { [weak self] in self?.changed.send() }
+        shelf.onAccept = { [weak self] in
+            self?.confirmDrop()
+        }
         timer.onFinish = { [weak self] in
             NSSound(named: "Glass")?.play()
             self?.show(IslandAlert(icon: "timer", text: "Done", color: .orange, label: "Timer finished"), for: 10)
@@ -51,20 +58,46 @@ final class Hub {
         changed.send()
     }
 
-    func presentation(pointerInside: Bool) -> Presentation {
+    private func confirmDrop() {
+        dropTimer?.invalidate()
+        dropTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.dropTimer = nil
+                self?.changed.send()
+            }
+        }
+        changed.send()
+    }
+
+    func presentation(pointerInside: Bool, filesOpen: Bool = false, dropping: Bool = false) -> Presentation {
         var p = Presentation()
+        if dropping {
+            p.mode = .expanded
+            p.files = true
+            p.filesOpen = true
+            p.dropping = true
+            return p
+        }
         let hasMusic = playback.track != nil
-        if pointerInside, hasMusic || timer.isActive {
+        if pointerInside, hasMusic || timer.isActive || (filesOpen && shelf.isActive) {
             p.mode = .expanded
             p.music = hasMusic
             p.timer = timer.isActive
+            p.files = shelf.isActive
+            p.filesOpen = filesOpen && shelf.isActive
         } else if let alert {
             p.mode = .compact
             p.alert = alert
+        } else if dropTimer != nil, shelf.isActive {
+            p.mode = .compact
+            p.files = true
         } else if playback.recentlyPlaying || timer.isActive {
             p.mode = .compact
             p.music = playback.recentlyPlaying && hasMusic
             p.timer = timer.isActive
+        } else if shelf.isActive {
+            p.mode = pointerInside ? .compact : .idle   // held files alone only show on hover
+            p.files = true
         }
         return p
     }
@@ -76,6 +109,11 @@ struct Presentation: Equatable {
     var mode = Mode.idle
     var music = false
     var timer = false
+    /// Files are held: the tray button is there, but the files stay hidden until it is clicked.
+    var files = false
+    var filesOpen = false
+    /// A file is being dragged here: only the place to drop it is shown.
+    var dropping = false
     var alert: IslandAlert?
 }
 
@@ -93,13 +131,17 @@ struct NotchMetrics: Equatable {
     func size(for p: Presentation) -> CGSize {
         switch p.mode {
         case .idle:
-            return notch
+            return p.files && !hasNotch ? size(for: Presentation(mode: .compact, files: true)) : notch
         case .compact:
+            if p.files { return CGSize(width: notch.width + (hasNotch ? 104 : 24), height: notch.height) }
             let wing: CGFloat = p.alert != nil || p.timer ? 66 : notch.height + 8
             return CGSize(width: notch.width + 2 * wing, height: notch.height)
         case .expanded:
-            let content: CGFloat = (p.music ? 142 : 0) + (p.timer ? (p.music ? 46 : 64) : 0)
-            return CGSize(width: hasNotch ? notch.width + 182 : 360, height: topInset + content)
+            return CGSize(width: hasNotch ? notch.width + 182 : 360, height: topInset + shelfTop(for: p) + (p.filesOpen ? 80 : 0))
         }
+    }
+    /// Where the files start in the open player: below the music and the timer.
+    func shelfTop(for p: Presentation) -> CGFloat {
+        (p.music ? 142 : 0) + (p.timer ? (p.music ? 46 : 64) : 0)
     }
 }

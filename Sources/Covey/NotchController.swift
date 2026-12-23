@@ -50,7 +50,10 @@ private final class HoverHostingView<Content: View>: NSHostingView<Content> {
 
 /// Holds the SwiftUI view at a fixed size, always centred at the top of the window. If the view were
 /// resized with the window, SwiftUI would animate that too, and the island would slide in from the side.
-private final class CanvasView: NSView {
+/// Also where files are dropped.
+final class CanvasView: NSView {
+    var onDragOver: ((Bool) -> Void)?
+    var onDrop: ((NSPasteboard) -> Bool)?
     private var canvas: NSView?
     var canvasSize = CGSize.zero { didSet { placeCanvas() } }
 
@@ -60,7 +63,20 @@ private final class CanvasView: NSView {
         canvas = view
         addSubview(view)
         placeCanvas()
+        registerForDraggedTypes(FileShelf.types)
     }
+
+    // A file from the notch itself has a source in this app, and is not taken back.
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        guard sender.draggingSource == nil, sender.draggingSourceOperationMask.contains(.copy) else { return [] }
+        onDragOver?(true)
+        return .copy
+    }
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        sender.draggingSource == nil && sender.draggingSourceOperationMask.contains(.copy) ? .copy : []
+    }
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) { onDragOver?(false) }
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool { onDrop?(sender.draggingPasteboard) ?? false }
 
     override func setFrameSize(_ size: NSSize) {
         super.setFrameSize(size)
@@ -85,6 +101,9 @@ final class IslandState: ObservableObject {
 final class IslandManager {
     private let hub: Hub
     private(set) var islands: [CGDirectDisplayID: IslandController] = [:]
+    private var dragMonitor: Any?
+    /// The drag pasteboard keeps its last contents, so only a change since the button went down is a new drag.
+    private var dragCount = NSPasteboard(name: .drag).changeCount
 
     init(hub: Hub) {
         self.hub = hub
@@ -93,7 +112,29 @@ final class IslandManager {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.update() }
         }
+        // Opens the notch as a file comes near. A pill with nothing to show has no window to drag onto.
+        dragMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
+            let type = event.type
+            MainActor.assumeIsolated { self?.follow(type) }
+        }
         update()
+    }
+
+    private func follow(_ type: NSEvent.EventType) {
+        switch type {
+        case .leftMouseDown:
+            dragCount = NSPasteboard(name: .drag).changeCount
+        case .leftMouseDragged:
+            let point = NSEvent.mouseLocation
+            for island in islands.values {
+                island.dragMoved(to: point) {
+                    let pasteboard = NSPasteboard(name: .drag)
+                    return pasteboard.changeCount != self.dragCount && pasteboard.availableType(from: FileShelf.types) != nil
+                }
+            }
+        default:
+            islands.values.forEach { $0.dragEnded() }
+        }
     }
 
     func update() {
@@ -126,6 +167,8 @@ final class IslandController {
     private let state = IslandState()
     private var topCenter = CGPoint.zero
     private var pointerInside = false
+    private var dropping = false
+    private var filesOpen = false
     private var changes: AnyCancellable?
     private var menuObservers: [NSObjectProtocol] = []
     private var settle: DispatchWorkItem?
@@ -148,12 +191,15 @@ final class IslandController {
         panel.title = "Covey"
 
         let view = HoverHostingView(rootView: NotchView(
-            state: state, model: hub.playback, timer: hub.timer, onClick: { [weak self] in self?.setPointerInside(true) }))
+            state: state, model: hub.playback, timer: hub.timer, shelf: hub.shelf, onClick: { [weak self] in self?.clicked() },
+            onTray: { [weak self] in self?.setFilesOpen(self?.filesOpen == false) }))
         view.sizingOptions = []
         view.safeAreaRegions = []   // otherwise content is pushed out from under the notch
         view.onHoverChange = { [weak self] in self?.checkPointer() }
         view.onSwipe = { [weak hub] in hub?.playback.send($0) }
         content.hold(view)
+        content.onDragOver = { [weak self] in self?.setDropping($0) }
+        content.onDrop = { [weak self] in self?.drop($0) ?? false }
         panel.contentView = content
 
         changes = hub.changed.sink { [weak self] in self?.update() }
@@ -192,9 +238,9 @@ final class IslandController {
             panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenNone, .ignoresCycle]
         }
         // Room for every size, and an even amount wider than the notch so it stays on whole points.
-        content.canvasSize = CGSize(width: state.metrics.notch.width + 340, height: 260)
+        content.canvasSize = CGSize(width: state.metrics.notch.width + 340, height: 340)
         settle?.cancel()
-        state.presentation = hub.presentation(pointerInside: pointerInside)
+        state.presentation = hub.presentation(pointerInside: pointerInside, filesOpen: filesOpen, dropping: dropping)
         rest()
     }
 
@@ -203,13 +249,15 @@ final class IslandController {
         return NSRect(x: topCenter.x - size.width / 2, y: topCenter.y - size.height, width: size.width, height: size.height)
     }
 
-    /// Without a notch to hide behind, an idle island is simply gone.
+    /// Without a notch to hide behind, an idle island is simply gone. While it holds files it stays,
+    /// too faint to see, so there is something to hover.
     private func isHidden(_ presentation: Presentation) -> Bool {
-        !state.metrics.hasNotch && presentation.mode == .idle
+        !state.metrics.hasNotch && presentation.mode == .idle && !presentation.files
     }
 
     private func update() {
-        let new = hub.presentation(pointerInside: pointerInside)
+        if !hub.shelf.isActive { filesOpen = false }
+        let new = hub.presentation(pointerInside: pointerInside, filesOpen: filesOpen, dropping: dropping)
         guard new != state.presentation else { return }
         transition(to: new)
     }
@@ -250,10 +298,12 @@ final class IslandController {
     /// Runs only while the player is open: catches a missed "pointer left", and picks up seeks.
     private func startExpandedTimer() {
         hub.playback.refresh()
+        if !dropping { hub.shelf.refresh() }
         ticks = 0
         let timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                if NSEvent.pressedMouseButtons == 0 { self.dragEnded() }
                 self.checkPointer()
                 self.ticks += 1
                 if self.ticks % 6 == 0 { self.hub.playback.refresh() }
@@ -288,9 +338,60 @@ final class IslandController {
         DispatchQueue.main.asyncAfter(deadline: .now() + (inside ? Self.openDelay : Self.closeDelay), execute: work)
     }
 
+    // MARK: Dropping files
+
+    /// Opens a little before the file arrives, and stays open until it is clearly away again.
+    func dragMoved(to point: CGPoint, hasFiles: () -> Bool) {
+        let place = frame(for: hub.presentation(pointerInside: false, dropping: true))
+        if dropping {
+            if !place.insetBy(dx: -24, dy: -24).contains(point) { setDropping(false) }
+        } else if place.insetBy(dx: 40, dy: -1).contains(point), hasFiles() {
+            setDropping(true)
+        }
+    }
+
+    /// Waits a moment, because the button can come up before macOS hands over the file.
+    func dragEnded() {
+        guard dropping else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            if NSEvent.pressedMouseButtons == 0 { self?.setDropping(false) }
+        }
+    }
+
+    private func setDropping(_ new: Bool) {
+        guard dropping != new else { return }
+        dropping = new
+        update()
+    }
+
+    private func drop(_ pasteboard: NSPasteboard) -> Bool {
+        // Closes again; the hub shows the new count for a moment.
+        dropping = false
+        pointerInside = false
+        filesOpen = false
+        let accepted = hub.shelf.accept(pasteboard)
+        update()
+        return accepted
+    }
+
     private func setPointerInside(_ inside: Bool) {
         guard pointerInside != inside else { return }
         pointerInside = inside
+        if !inside { filesOpen = false }
+        update()
+    }
+
+    /// With nothing else to show, hovering only brings up the tray; clicking it opens the files.
+    private func clicked() {
+        let isTray = state.presentation.mode != .expanded && state.presentation.files
+        setPointerInside(true)
+        if isTray { setFilesOpen(true) }
+    }
+
+    private func setFilesOpen(_ open: Bool) {
+        guard filesOpen != open else { return }
+        if open { hub.shelf.refresh() }
+        filesOpen = open
         update()
     }
 }

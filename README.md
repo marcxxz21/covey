@@ -16,11 +16,12 @@
 - **Go to the app**: click the cover or title to open the app that's playing.
 - **Swipe to skip**: swipe two fingers sideways on the player.
 - **Timer**: pick a preset or type any time under **Custom…**, from the menu bar or by right-clicking the notch. It counts down next to your music and chimes when done.
+- **Hold files**: drag files or photos onto the notch and they wait there until you need them. Hover and click the small tray to see them, then drag them out again, one at a time or all together, as often as you like.
 - **Battery alerts**: charger in or out, 20% and 10% left, and Low Power Mode.
 - **Screens without a notch**: the same things appear in a small pill at the top.
 - **Pick your screen**: show Covey on all screens, or only the one you choose.
 
-It hides behind the notch when there's nothing to show. Click the bird in the menu bar to choose the screen under **Show On**, or to turn off browser audio or battery alerts.
+It hides behind the notch when there's nothing to show. Click the bird in the menu bar to choose the screen under **Show On**, how long files are held under **Hold Files For**, or to turn off browser audio or battery alerts.
 
 ## Install
 You need a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later. It takes about two minutes.
@@ -65,6 +66,8 @@ If you clicked **Don't Allow**, turn it on in **System Settings > Privacy & Secu
 - Browser audio relies on an unofficial route that a macOS update could close. Spotify and Apple Music don't depend on it.
 - There's no favorite button for Spotify, because Spotify doesn't let other apps like a song without signing in. Click the song to open Spotify and like it there.
 - On a single YouTube video, previous and next may do nothing. That's up to the website.
+- Files are held for 1 day unless you pick 1 hour, 1 week or until you remove them. To remove one yourself, point at it and click the ✕. The notch only points to your files: the originals are never moved or deleted, and dragging one out makes a copy. If you delete an original, it leaves the notch too.
+- A picture dragged from Photos or a web page has no file yet, so Covey keeps its own copy and deletes it when the time is up.
 - A timer is lost if you quit Covey. If the Mac is asleep when it ends, it rings on wake.
 
 ## Build from source

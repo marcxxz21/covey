@@ -11,6 +11,10 @@ Apple blocks normal apps from asking what other apps are playing. The system's o
 ## Privacy
 The only thing Covey downloads is the cover image, from the web address Spotify gives for the song.
 
+Files on the notch stay where they are; Covey remembers where to find them, plus a small thumbnail. Pictures that aren't files yet are saved in `~/Library/Application Support/Covey/Held Files` until their time is up. Nothing is uploaded.
+
+To open the notch as a file comes near, Covey is told by macOS when the mouse is pressed or dragged. It only checks whether a file is being dragged, and only next to the notch.
+
 ## The code
 | File | What it does |
 | --- | --- |
@@ -20,6 +24,7 @@ The only thing Covey downloads is the cover image, from the web address Spotify 
 | `DemoPlayer.swift` | A pretend player, for trying the interface |
 | `PlaybackModel.swift` | Picks the player to show |
 | `CountdownTimer.swift`, `CustomTimer.swift` | Timer, and the window to type your own time |
+| `FileShelf.swift`, `ShelfView.swift` | The held files: taking them in, letting them go, and the row you drag from |
 | `PowerMonitor.swift` | Battery alerts |
 | `Hub.swift` | Decides what the island shows, and how big it is |
 | `NotchController.swift` | One window per screen: finds the notch, resizes, handles the pointer |
