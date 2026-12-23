@@ -19,6 +19,7 @@ let bars: [(bottom: CGFloat, top: CGFloat)] = [
 ]
 
 var offset = CGPoint.zero
+var beakShape: CGPath = CGMutablePath()
 
 func wave() -> CGPath {
     let path = CGMutablePath()
@@ -33,7 +34,8 @@ func wave() -> CGPath {
     beak.addQuadCurve(to: CGPoint(x: head + pitch + 48, y: 652), control: CGPoint(x: head + pitch + 34, y: 682))
     beak.addQuadCurve(to: CGPoint(x: head + pitch - 2, y: 640), control: CGPoint(x: head + pitch + 24, y: 641))
     beak.closeSubpath()
-    path.addPath(beak.union(beak.copy(strokingWithWidth: 16, lineCap: .round, lineJoin: .round, miterLimit: 1)))
+    let softBeak = beak.union(beak.copy(strokingWithWidth: 16, lineCap: .round, lineJoin: .round, miterLimit: 1))
+    path.addPath(softBeak)
     // Topknot: a teardrop leaning forward.
     let crest = CGMutablePath()
     crest.move(to: CGPoint(x: head + 30, y: 738))
@@ -46,6 +48,7 @@ func wave() -> CGPath {
     let box = path.boundingBoxOfPath
     var move = CGAffineTransform(translationX: 512 - box.midX, y: 512 - box.midY)
     offset = CGPoint(x: move.tx, y: move.ty)
+    beakShape = softBeak.copy(using: &move)!
     return path.copy(using: &move)!
 }
 
@@ -79,8 +82,16 @@ func draw(in c: CGContext) {
     c.saveGState()
     c.addPath(mark)
     c.clip()
-    c.drawLinearGradient(gradient([(0, rgb(0xE4F7FF)), (0.32, rgb(0xB5E8FC)), (0.66, rgb(0x5BB0F7)), (1, rgb(0x2583EE))]),
-                         start: CGPoint(x: 700, y: 850), end: CGPoint(x: 330, y: 270), options: options)
+    c.drawLinearGradient(gradient([(0, rgb(0xFFFFFF)), (0.3, rgb(0xD6F2FF)), (0.55, rgb(0x86C6FA)), (0.8, rgb(0x4A97F5)), (1, rgb(0x2A6FE8))]),
+                         start: CGPoint(x: 730, y: 760), end: CGPoint(x: 300, y: 330), options: options)
+    // The one warm spot.
+    let beak = beakShape.boundingBoxOfPath
+    c.saveGState()
+    c.addPath(beakShape)
+    c.clip()
+    c.drawLinearGradient(gradient([(0, rgb(0xFFD7A6)), (1, rgb(0xF98B45))]),
+                         start: CGPoint(x: beak.minX, y: beak.maxY), end: CGPoint(x: beak.maxX - 10, y: beak.minY), options: options)
+    c.restoreGState()
     // Thin lit edge along the top of each bar.
     c.addPath(mark)
     c.setLineWidth(5)
