@@ -26,9 +26,21 @@ struct SettingsForm: View {
     @AppStorage(Setting.batteryAlerts.rawValue) private var batteryAlerts = true
     @State private var screen = ScreenChoice.id ?? ""
     @State private var screens = ScreenChoice.options
+    @State private var login = LoginItem.state
 
     var body: some View {
         Form {
+            Section {
+                Toggle(isOn: Binding(get: { login == .on }, set: { LoginItem.set($0); login = LoginItem.state })) {
+                    Text("Open at login")
+                    if !LoginItem.canChange {
+                        Text("Move Covey to Applications first")
+                    } else if login == .blocked {
+                        Text("Turned off in System Settings > Login Items")
+                    }
+                }
+                .disabled(!LoginItem.canChange)
+            }
             Section("Appearance") {
                 Picker("Look", selection: $look) {
                     ForEach(Look.allCases, id: \.self) { Text($0.title) }
@@ -87,6 +99,9 @@ struct SettingsForm: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
             screens = ScreenChoice.options
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            login = LoginItem.state   // it may have changed in System Settings
         }
     }
 }

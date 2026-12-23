@@ -22,7 +22,7 @@
 - **Black or glass**: keep it black like the notch, or use Apple's Liquid Glass for the open player and the pill. On macOS 14 and 15 it's a simpler blur.
 - **Pick your screen**: show Covey on all screens, or only the one you choose.
 
-It hides behind the notch when there's nothing to show. To change how it looks, which screen it's on or how long files are held, click the bird in the menu bar and choose **Settings…**. You can also turn off browser audio and battery alerts there.
+It hides behind the notch when there's nothing to show. To change how it looks, which screen it's on or how long files are held, click the bird in the menu bar and choose **Settings…**. You can also turn off browser audio and battery alerts there, or have Covey open by itself when you log in.
 
 ## Install
 You need a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later. It takes about two minutes.

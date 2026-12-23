@@ -32,6 +32,7 @@ To open the notch as a file comes near, Covey is told by macOS when the mouse is
 | `Glass.swift` | The glass look |
 | `SettingsWindow.swift`, `AppWindow.swift` | The settings, and the kind of window they and the custom timer use |
 | `Settings.swift` | The on/off switches, and which screens to use |
+| `LoginItem.swift` | Open at login, which macOS keeps track of |
 | `scripts/make-icon.swift` | Draws the app icon |
 
 To try it without a music app, quit Covey and run:
