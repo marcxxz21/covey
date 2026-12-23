@@ -80,10 +80,7 @@ You need Apple's Command Line Tools (`xcode-select --install`), not the full Xco
 
 `./make-dmg.sh` packs it into a `.dmg`. To see how the code fits together, read [How it works](docs/how-it-works.md).
 
-## Credits
-Inspired by [Cove](https://github.com/euraphhh/cove-macos) by Raphael Xavier. Swipe-to-skip, the draggable progress bar and the battery alerts are adapted from it (MIT, see [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)). The way browser audio is read comes from [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter).
-
-The song and cover in the demo ("Chest Pain (I Love)" by Malcolm Todd) belong to their owners and are only there to show the app. They aren't covered by the license below.
-
 ## License
 [MIT](LICENSE)
+
+The song and cover in the demo ("Chest Pain (I Love)" by Malcolm Todd) belong to their owners and are only there to show the app. They aren't covered by this license.
