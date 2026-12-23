@@ -1,44 +1,17 @@
-import AppKit
 import SwiftUI
 
-/// The little window behind "Custom…". A normal window, because the island never takes the keyboard.
+/// The little window behind "Custom…".
 @MainActor
-final class CustomTimerWindow: NSObject, NSWindowDelegate {
-    private static let shared = CustomTimerWindow()
-    private var window: NSWindow?
-    private var previousApp: NSRunningApplication?
+enum CustomTimerWindow {
+    private static let window = AppWindow(title: "Custom Timer", floats: true)
 
-    static func show(for timer: CountdownTimer) { shared.show(timer) }
-
-    private func show(_ timer: CountdownTimer) {
-        if window == nil {
-            previousApp = NSWorkspace.shared.frontmostApplication
-            let form = CustomTimerForm(start: { [weak self] seconds in
+    static func show(for timer: CountdownTimer) {
+        window.show {
+            CustomTimerForm(start: { seconds in
                 timer.start(seconds)
-                self?.window?.close()
-            }, cancel: { [weak self] in self?.window?.close() })
-            let new = NSWindow(contentViewController: NSHostingController(rootView: form))
-            new.title = "Custom Timer"
-            new.styleMask = [.titled, .closable]
-            new.isReleasedWhenClosed = false
-            new.level = .floating
-            new.delegate = self
-            new.layoutIfNeeded()
-            if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) {
-                let area = screen.visibleFrame
-                new.setFrameOrigin(NSPoint(x: area.midX - new.frame.width / 2, y: area.midY + area.height / 8))
-            }
-            window = new
+                window.close()
+            }, cancel: window.close)
         }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
-    }
-
-    /// Hands the keyboard back to whatever the user was doing.
-    func windowWillClose(_ notification: Notification) {
-        window = nil
-        if NSApp.isActive { previousApp?.activate() }
-        previousApp = nil
     }
 }
 
@@ -58,27 +31,32 @@ struct TimerInput: Equatable {
         return (1..<86400).contains(sum) ? sum : nil
     }
 
-    static func digits(_ text: String) -> String { String(text.filter { ("0"..."9").contains($0) }.prefix(4)) }
+    static func digits(_ text: String) -> String { String(text.filter { ("0"..."9").contains($0) }.prefix(3)) }
 }
 
+/// Laid out like a timer in Apple's Clock: big digits to type over, units underneath.
 struct CustomTimerForm: View {
     var start: (TimeInterval) -> Void
     var cancel: () -> Void
 
+    private enum Unit: Hashable { case hours, minutes, seconds }
+
     @AppStorage("customTimer") private var last = 20 * 60
     @State private var input = TimerInput(20 * 60)
-    @FocusState private var minutesFocused: Bool
+    @FocusState private var focus: Unit?
 
     var body: some View {
-        VStack(spacing: 18) {
-            HStack(alignment: .top, spacing: 12) {
-                field("hours", $input.hours)
-                field("minutes", $input.minutes).focused($minutesFocused)
-                field("seconds", $input.seconds)
+        VStack(spacing: 20) {
+            HStack(alignment: .top, spacing: 2) {
+                field("hr", "Hours", $input.hours, .hours)
+                colon
+                field("min", "Minutes", $input.minutes, .minutes)
+                colon
+                field("sec", "Seconds", $input.seconds, .seconds)
             }
             HStack {
-                Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
                 Spacer()
+                Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
                 Button("Start") {
                     guard let total = input.total else { return }
                     last = total
@@ -89,21 +67,34 @@ struct CustomTimerForm: View {
             }
         }
         .padding(20)
-        .frame(width: 280)
+        .frame(width: 320)
         .onAppear {
             input = TimerInput(last)
-            minutesFocused = true
+            focus = .minutes
         }
     }
 
-    private func field(_ label: String, _ text: Binding<String>) -> some View {
+    private static let digits = Font.system(size: 44, weight: .light).monospacedDigit()
+
+    private var colon: some View {
+        Text(":").font(Self.digits).foregroundStyle(.tertiary).frame(height: 60).accessibilityHidden(true)
+    }
+
+    private func field(_ unit: String, _ label: String, _ text: Binding<String>, _ id: Unit) -> some View {
         VStack(spacing: 4) {
-            TextField("0", text: Binding(get: { text.wrappedValue }, set: { text.wrappedValue = TimerInput.digits($0) }))
-                .textFieldStyle(.roundedBorder)
-                .font(.system(size: 20, weight: .medium).monospacedDigit())
+            TextField("", text: Binding(get: { text.wrappedValue }, set: { text.wrappedValue = TimerInput.digits($0) }),
+                      prompt: Text("0").foregroundStyle(.tertiary))
+                .textFieldStyle(.plain)
+                .font(Self.digits)
+                .minimumScaleFactor(0.5)
                 .multilineTextAlignment(.center)
+                .focused($focus, equals: id)
+                .frame(height: 60)
+                .background(.quaternary.opacity(focus == id ? 1 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .accessibilityLabel(label)
-            Text(label).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(unit).font(.subheadline).foregroundStyle(.secondary).accessibilityHidden(true)
         }
+        .contentShape(Rectangle())
+        .onTapGesture { focus = id }
     }
 }

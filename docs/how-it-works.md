@@ -6,7 +6,7 @@ Covey waits to be told about changes instead of checking for them. Spotify, Appl
 Each window is exactly as big as what you see, so clicks beside the notch reach whatever is underneath.
 
 ## Browser audio
-Apple blocks normal apps from asking what other apps are playing. The system's own `/usr/bin/perl` may still ask, so Covey runs a small helper library inside it and reads the answers. Turning **Browser Audio** off stops the helper completely.
+Apple blocks normal apps from asking what other apps are playing. The system's own `/usr/bin/perl` may still ask, so Covey runs a small helper library inside it and reads the answers. Turning **Browser audio** off stops the helper completely.
 
 ## Privacy
 The only thing Covey downloads is the cover image, from the web address Spotify gives for the song.
@@ -29,6 +29,8 @@ To open the notch as a file comes near, Covey is told by macOS when the mouse is
 | `Hub.swift` | Decides what the island shows, and how big it is |
 | `NotchController.swift` | One window per screen: finds the notch, resizes, handles the pointer |
 | `NotchView.swift`, `EqualizerBars.swift` | What you see |
+| `Glass.swift` | The glass look |
+| `SettingsWindow.swift`, `AppWindow.swift` | The settings, and the kind of window they and the custom timer use |
 | `Settings.swift` | The on/off switches, and which screens to use |
 | `scripts/make-icon.swift` | Draws the app icon |
 

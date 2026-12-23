@@ -4,7 +4,7 @@ import QuickLookThumbnailing
 /// How long the notch holds a file.
 enum HoldTime: String, CaseIterable {
     case hour, day, week, forever
-    private static let key = "holdFilesFor"
+    static let key = "holdFilesFor"
 
     static var current: HoldTime {
         get { UserDefaults.standard.string(forKey: key).flatMap(HoldTime.init) ?? .day }
@@ -13,10 +13,10 @@ enum HoldTime: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .hour: "1 Hour"
-        case .day: "1 Day"
-        case .week: "1 Week"
-        case .forever: "Until I Remove Them"
+        case .hour: "1 hour"
+        case .day: "1 day"
+        case .week: "1 week"
+        case .forever: "Until I remove them"
         }
     }
 

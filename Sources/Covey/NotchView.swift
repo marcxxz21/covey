@@ -43,6 +43,8 @@ struct NotchView: View {
     private var expanded: Bool { shown.mode == .expanded }
     private var notch: CGSize { metrics.notch }
     private var size: CGSize { metrics.size(for: shown) }
+    /// Next to the camera only black blends in, so there glass waits until the player opens.
+    private var isGlass: Bool { state.isGlass && (expanded || (!metrics.hasNotch && shown.mode == .compact)) }
     private var smallCover: CGFloat { min(22, notch.height - 8) }
 
     private var shape: NotchShape {
@@ -53,7 +55,11 @@ struct NotchView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.black
+            if isGlass {
+                GlassBackground(shape: shape, solid: metrics.hasNotch ? notch.height : 0).transition(.opacity)
+            } else {
+                Color.black
+            }
             if shown.mode != .idle, shown.music, let track = model.track { music(track) }
             if shown.timer { expanded ? AnyView(timerRow) : AnyView(compactTimer) }
             if shown.files, shown.mode == .compact { compactFiles }
@@ -76,6 +82,8 @@ struct NotchView: View {
             if !shelf.files.isEmpty {
                 Button("Remove All Files", action: shelf.removeAll)
             }
+            Divider()
+            Button("Settings…", action: SettingsWindow.show)
             Button("Quit Covey") { NSApp.terminate(nil) }
         }
         .opacity(metrics.hasNotch || shown.mode != .idle ? 1 : shown.files ? 0.02 : 0)

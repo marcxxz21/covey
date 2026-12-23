@@ -94,6 +94,7 @@ final class CanvasView: NSView {
 final class IslandState: ObservableObject {
     @Published var presentation = Presentation()
     @Published var metrics = NotchMetrics()
+    @Published var isGlass = false
 }
 
 /// Keeps one island on every screen that should have one.
@@ -189,6 +190,7 @@ final class IslandController {
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
         panel.title = "Covey"
+        panel.appearance = NSAppearance(named: .darkAqua)   // or glass turns pale over a white window
 
         let view = HoverHostingView(rootView: NotchView(
             state: state, model: hub.playback, timer: hub.timer, shelf: hub.shelf, onClick: { [weak self] in self?.clicked() },
@@ -225,6 +227,7 @@ final class IslandController {
 
     /// Sizes come from what macOS reports, never from a list of models.
     func place(on screen: NSScreen) {
+        state.isGlass = Look.isGlass
         if let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea, screen.safeAreaInsets.top > 0 {
             state.metrics = NotchMetrics(notch: CGSize(width: right.minX - left.maxX, height: screen.safeAreaInsets.top))
             topCenter = CGPoint(x: (left.maxX + right.minX) / 2, y: screen.frame.maxY)

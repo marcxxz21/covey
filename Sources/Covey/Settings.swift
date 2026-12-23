@@ -1,20 +1,12 @@
 import AppKit
 
-/// The on/off switches in the menu. All start on.
-enum Setting: String, CaseIterable {
+/// The on/off switches. All start on.
+enum Setting: String {
     case browserAudio = "showOtherApps"
     case batteryAlerts
 
-    var title: String {
-        switch self {
-        case .browserAudio: "Browser Audio"
-        case .batteryAlerts: "Battery Alerts"
-        }
-    }
-
     var isOn: Bool {
-        get { UserDefaults.standard.object(forKey: rawValue) as? Bool ?? true }
-        nonmutating set { UserDefaults.standard.set(newValue, forKey: rawValue) }
+        UserDefaults.standard.object(forKey: rawValue) as? Bool ?? true
     }
 }
 
@@ -25,9 +17,21 @@ enum ScreenChoice {
 
     /// The picked screen, or nil for all screens.
     static var id: String? { UserDefaults.standard.string(forKey: idKey) }
-    /// Its name, kept so the menu can still show it while it is unplugged.
+    /// Its name, kept so the settings can still show it while it is unplugged.
     static var name: String { UserDefaults.standard.string(forKey: nameKey) ?? "Screen" }
     static var isConnected: Bool { NSScreen.screens.contains { $0.uuid == id } }
+
+    /// Everything there is to pick; "" is all screens.
+    static var options: [(id: String, name: String)] {
+        var all = [(id: "", name: "All screens")] + NSScreen.screens.compactMap { screen in screen.uuid.map { ($0, screen.localizedName) } }
+        if let id, !isConnected { all.append((id, "\(name) (not connected)")) }
+        return all
+    }
+
+    static func pick(_ id: String) {
+        guard id != self.id else { return }
+        pick(NSScreen.screens.first { $0.uuid == id })
+    }
 
     static func pick(_ screen: NSScreen?) {
         UserDefaults.standard.set(screen?.uuid, forKey: idKey)
