@@ -35,8 +35,10 @@ struct NotchView: View {
     @ObservedObject var model: PlaybackModel
     @ObservedObject var timer: CountdownTimer
     @ObservedObject var shelf: FileShelf
+    @ObservedObject var output: AudioOutput
     var onClick: () -> Void
     var onTray: () -> Void
+    @State private var outputAnchor = NSView()
 
     private var shown: Presentation { state.presentation }
     private var metrics: NotchMetrics { state.metrics }
@@ -55,6 +57,15 @@ struct NotchView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
+            if shown.bubble > 0 { timerBubble }   // behind the island, which it comes out of
+            island
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var island: some View {
+        ZStack(alignment: .top) {
             if isGlass {
                 GlassBackground(shape: shape, solid: metrics.hasNotch ? notch.height : 0).transition(.opacity)
             } else {
@@ -71,24 +82,46 @@ struct NotchView: View {
         .clipShape(shape)
         .contentShape(shape)
         .onTapGesture(perform: onClick)
-        .contextMenu {
-            Menu("Start Timer") {
-                ForEach(CountdownTimer.presets, id: \.self) { minutes in
-                    Button("\(minutes) min") { timer.start(TimeInterval(minutes * 60)) }
-                }
-                Divider()
-                Button("Custom…") { CustomTimerWindow.show(for: timer) }
-            }
-            if !shelf.files.isEmpty {
-                Button("Remove All Files", action: shelf.removeAll)
+        .contextMenu { menu }
+        .opacity(metrics.hasNotch || shown.mode != .idle ? 1 : shown.files ? 0.02 : 0)
+    }
+
+    @ViewBuilder private var menu: some View {
+        Menu("Start Timer") {
+            ForEach(CountdownTimer.presets, id: \.self) { minutes in
+                Button("\(minutes) min") { timer.start(TimeInterval(minutes * 60)) }
             }
             Divider()
-            Button("Settings…", action: SettingsWindow.show)
-            Button("Quit Covey") { NSApp.terminate(nil) }
+            Button("Custom…") { CustomTimerWindow.show(for: timer) }
         }
-        .opacity(metrics.hasNotch || shown.mode != .idle ? 1 : shown.files ? 0.02 : 0)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.colorScheme, .dark)
+        if !shelf.files.isEmpty {
+            Button("Remove All Files", action: shelf.removeAll)
+        }
+        Divider()
+        Button("Settings…", action: SettingsWindow.show)
+        Button("Quit Covey") { NSApp.terminate(nil) }
+    }
+
+    /// The timer next to the island, so it never has to take the place of the music.
+    private var timerBubble: some View {
+        let height = metrics.bubbleHeight
+        let shape = NotchShape(flare: 0, radius: height / 2, topRadius: 1)
+        return CountdownText(timer: timer, size: NotchMetrics.bubbleText, hasRing: true)
+            .padding(.horizontal, NotchMetrics.bubblePadding)
+            .frame(height: height)
+            .background {
+                if state.isGlass, !metrics.hasNotch { GlassBackground(shape: shape, solid: 0) } else { Color.black }
+            }
+            .clipShape(shape)
+            .contentShape(shape)
+            .onTapGesture(perform: onClick)
+            .contextMenu { menu }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Timer, \(CountdownTimer.format(timer.remaining(at: Date()))) left")
+            // Grows out of the island's edge, and is drawn back into it.
+            .transition(.scale(scale: 0.4, anchor: .leading).combined(with: .opacity))
+            .frame(width: shown.bubble, alignment: .leading)
+            .offset(x: size.width / 2 + metrics.bubbleGap + shown.bubble / 2, y: (notch.height - height) / 2)
     }
 
     /// One cover and one set of bars, which travel between the small and the open layout.
@@ -96,6 +129,7 @@ struct NotchView: View {
         if expanded {
             details(track).transition(.opacity)
             openButton.transition(.opacity)
+            if let isFavorite = track.isFavorite { favoriteButton(isFavorite).transition(.opacity) }
         }
         cover
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -103,16 +137,14 @@ struct NotchView: View {
             .padding(.top, expanded ? metrics.topInset + 6 : (notch.height - smallCover) / 2)
             .allowsHitTesting(!expanded)   // clicks belong to `openButton` underneath
             .transition(.opacity)
-        if expanded || !shown.timer {   // the countdown takes the bars' place in the small layout
-            EqualizerBars(isPlaying: track.isPlaying, color: model.tint)
-                .frame(width: 16, height: 14)
-                .accessibilityHidden(true)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.trailing, expanded ? 26 : 16)
-                .padding(.top, expanded ? metrics.topInset + 27 : (notch.height - 14) / 2)
-                .allowsHitTesting(!expanded)
-                .transition(.opacity)
-        }
+        EqualizerBars(isPlaying: track.isPlaying, color: model.tint)
+            .frame(width: 16, height: 14)
+            .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.trailing, expanded ? 26 : 16)
+            .padding(.top, expanded ? metrics.topInset + 27 : (notch.height - 14) / 2)
+            .allowsHitTesting(!expanded)
+            .transition(.opacity)
     }
 
     // MARK: Small layouts
@@ -130,10 +162,8 @@ struct NotchView: View {
 
     private var compactTimer: some View {
         ends {
-            if !shown.music {
-                Image(systemName: "timer").symbolRenderingMode(.monochrome)
-                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(.orange)
-            }
+            Image(systemName: "timer").symbolRenderingMode(.monochrome)
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(.orange)
         } _: {
             // Smaller from ten hours up, or it would run under the notch.
             CountdownText(timer: timer, size: timer.remaining(at: Date()) >= 36000 ? 11 : 13)
@@ -222,7 +252,7 @@ struct NotchView: View {
     }
 
     private var files: some View {
-        ShelfView(shelf: shelf, isDropping: shown.dropping)
+        ShelfView(shelf: shelf, isDropping: shown.dropping, target: state.dropTarget)
             .frame(width: size.width, height: 80, alignment: .bottom)
             .padding(.top, metrics.topInset + metrics.shelfTop(for: shown))
             .transition(.opacity)
@@ -255,7 +285,7 @@ struct NotchView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: 56)
             .padding(.leading, 56 + 12)
-            .padding(.trailing, 16 + 12 + (shown.files && !metrics.hasNotch ? 48 : 0))
+            .padding(.trailing, 16 + 12 + besideBars + (track.isFavorite == nil ? 0 : 32))
 
             if model.needsPermission {
                 permissionHint
@@ -280,6 +310,33 @@ struct NotchView: View {
             .accessibilityLabel("Open \(model.playerName)")
     }
 
+    /// Room the tray takes next to the bars.
+    private var besideBars: CGFloat { shown.files && !metrics.hasNotch ? 48 : 0 }
+
+    /// Beside the title, as in Apple Music.
+    private func favoriteButton(_ isOn: Bool) -> some View {
+        toggle(isOn ? "star.fill" : "star", "Favorite", isOn: isOn) { model.send(.favorite) }
+            .frame(height: 56)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.trailing, 26 + 16 + besideBars)
+            .padding(.top, metrics.topInset + 6)
+    }
+
+    /// Where the sound plays, in the corner where the iPhone shows it. Click to pick another place.
+    @ViewBuilder private var outputButton: some View {
+        if let device = output.device {
+            Button { OutputMenu.show(for: output, under: outputAnchor) } label: {
+                Image(systemName: device.icon).font(.system(size: 15, weight: .medium))
+            }
+            .background(MenuAnchor(view: outputAnchor))
+            .buttonStyle(ControlStyle(color: .white.opacity(0.65)))
+            .help(device.name)
+            .accessibilityLabel("Sound output, \(device.name)")
+        } else {
+            Color.clear.frame(width: 44, height: 36)
+        }
+    }
+
     private func controls(_ track: Track) -> some View {
         HStack(spacing: 20) {
             toggle("shuffle", "Shuffle", isOn: track.isShuffling) { model.send(.shuffle) }
@@ -288,7 +345,7 @@ struct NotchView: View {
                 model.send(.playPause)
             }
             button("forward.fill", "Next", size: 16) { model.send(.next) }
-            toggle(track.isFavorite == true ? "star.fill" : "star", "Favorite", isOn: track.isFavorite) { model.send(.favorite) }
+            outputButton
         }
     }
 

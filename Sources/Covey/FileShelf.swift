@@ -95,28 +95,24 @@ final class FileShelf: ObservableObject {
     }
 
     private func takeIn(_ pasteboard: NSPasteboard) -> Bool {
-        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        let urls = pasteboard.fileURLs
         if !urls.isEmpty {
             urls.forEach(add)
             return true
         }
-        let promises = pasteboard.readObjects(forClasses: [NSFilePromiseReceiver.self]) as? [NSFilePromiseReceiver] ?? []
+        let promises = pasteboard.filePromises
         if !promises.isEmpty {
             promises.forEach(receive)
             return true
         }
-        guard let image = NSImage(pasteboard: pasteboard), let tiff = image.tiffRepresentation,
-              let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]),
-              let url = makeCopyFolder()?.appending(path: "Image.png"), (try? png.write(to: url)) != nil else { return false }
+        guard NSImage.canInit(with: pasteboard), let folder = makeCopyFolder(),
+              let url = pasteboard.writeImage(to: folder) else { return false }
         insert(url, isCopy: true)
         return true
     }
 
     private func add(_ url: URL) {
-        // Something like a screenshot's floating preview: the app that made it will clean it up.
-        let isTemporary = url.resolvingSymlinksInPath().path.hasPrefix(URL.temporaryDirectory.resolvingSymlinksInPath().path)
-            || url.pathComponents.contains("TemporaryItems")
-        guard isTemporary else { return insert(url, isCopy: false) }
+        guard url.isTemporary else { return insert(url, isCopy: false) }
         guard let copy = makeCopyFolder()?.appending(path: url.lastPathComponent),
               (try? FileManager.default.copyItem(at: url, to: copy)) != nil else { return }
         insert(copy, isCopy: true)
@@ -220,5 +216,34 @@ final class FileShelf: ObservableObject {
         timer.tolerance = min(seconds / 100, 60)
         RunLoop.main.add(timer, forMode: .common)
         expiry = timer
+    }
+}
+
+// MARK: Reading a drop
+
+extension NSPasteboard {
+    var fileURLs: [URL] {
+        readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+
+    var filePromises: [NSFilePromiseReceiver] {
+        readObjects(forClasses: [NSFilePromiseReceiver.self]) as? [NSFilePromiseReceiver] ?? []
+    }
+
+    /// Saves a picture that is not a file, like one dragged from a web page.
+    func writeImage(to folder: URL) -> URL? {
+        let url = folder.appending(path: "Image.png")
+        guard let tiff = NSImage(pasteboard: self)?.tiffRepresentation,
+              let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]),
+              (try? png.write(to: url)) != nil else { return nil }
+        return url
+    }
+}
+
+extension URL {
+    /// Something like a screenshot's floating preview: the app that made it will clean it up.
+    var isTemporary: Bool {
+        resolvingSymlinksInPath().path.hasPrefix(URL.temporaryDirectory.resolvingSymlinksInPath().path)
+            || pathComponents.contains("TemporaryItems")
     }
 }

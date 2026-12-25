@@ -16,6 +16,7 @@ final class Hub {
     let timer = CountdownTimer()
     let power = PowerMonitor()
     let shelf = FileShelf()
+    let output = AudioOutput()
     private(set) var alert: IslandAlert?
     /// Sent when the island may need a different shape.
     let changed = PassthroughSubject<Void, Never>()
@@ -44,6 +45,7 @@ final class Hub {
     func start() {
         playback.start()
         power.start()
+        output.start()
     }
 
     func show(_ alert: IslandAlert, for seconds: TimeInterval) {
@@ -88,18 +90,32 @@ final class Hub {
         } else if let alert {
             p.mode = .compact
             p.alert = alert
+            p.bubble = timerBubble
         } else if dropTimer != nil, shelf.isActive {
             p.mode = .compact
             p.files = true
-        } else if playback.recentlyPlaying || timer.isActive {
+            p.bubble = timerBubble
+        } else if playback.recentlyPlaying, hasMusic {
             p.mode = .compact
-            p.music = playback.recentlyPlaying && hasMusic
-            p.timer = timer.isActive
+            p.music = true
+            p.bubble = timerBubble
+        } else if timer.isActive {
+            p.mode = .compact
+            p.timer = true
         } else if shelf.isActive {
             p.mode = pointerInside ? .compact : .idle   // held files alone only show on hover
             p.files = true
         }
         return p
+    }
+
+    /// Room for the timer beside the island, or 0 without one.
+    private var timerBubble: CGFloat {
+        guard timer.isActive else { return 0 }
+        let text = CountdownTimer.format(timer.remaining(at: Date())) as NSString
+        let font = NSFont.monospacedDigitSystemFont(ofSize: NotchMetrics.bubbleText, weight: .semibold)
+        return (text.size(withAttributes: [.font: font]).width + CountdownText.ringSize + CountdownText.ringGap
+            + 2 * NotchMetrics.bubblePadding).rounded(.up) + 1
     }
 }
 
@@ -112,9 +128,11 @@ struct Presentation: Equatable {
     /// Files are held: the tray button is there, but the files stay hidden until it is clicked.
     var files = false
     var filesOpen = false
-    /// A file is being dragged here: only the place to drop it is shown.
+    /// A file is being dragged here: only the places to drop it are shown.
     var dropping = false
     var alert: IslandAlert?
+    /// Width of the timer's own bubble, when something else has the island. 0 without one.
+    var bubble: CGFloat = 0
 }
 
 /// Sizes for one screen.
@@ -122,6 +140,11 @@ struct NotchMetrics: Equatable {
     /// The real notch, or the empty middle of the pill on a screen without one.
     var notch = CGSize(width: 180, height: 32)
     var hasNotch = true
+
+    static let bubblePadding: CGFloat = 9, bubbleText: CGFloat = 12
+    /// Smaller beside a real notch, whose flare already leaves some room.
+    var bubbleGap: CGFloat { hasNotch ? 2 : 6 }
+    var bubbleHeight: CGFloat { hasNotch ? notch.height - 6 : notch.height }
 
     /// Room reserved at the top of the open player, where the camera is.
     var topInset: CGFloat { hasNotch ? notch.height : 10 }

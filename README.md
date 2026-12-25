@@ -13,10 +13,12 @@
 - **Music**: the cover and moving bars sit beside the notch. Hover for the full player, with a progress bar you can drag.
 - **Works with** Spotify, Apple Music, and YouTube or other audio from your browser.
 - **Shuffle and favorite**: turn shuffle on or off in Spotify and Apple Music, and star a song in Apple Music.
+- **Where it plays**: a small icon shows if the sound comes from your AirPods, headphones, a monitor or the Mac itself. Click it to move the sound somewhere else.
 - **Go to the app**: click the cover or title to open the app that's playing.
 - **Swipe to skip**: swipe two fingers sideways on the player.
-- **Timer**: pick a preset or type any time under **Custom…**, from the menu bar or by right-clicking the notch. It counts down next to your music and chimes when done.
-- **Hold files**: drag files or photos onto the notch and they wait there until you need them. Hover and click the small tray to see them, then drag them out again, one at a time or all together, as often as you like.
+- **Timer**: pick a preset or type any time under **Custom…**, from the menu bar or by right-clicking the notch. It gets its own bubble next to your music and chimes when done.
+- **AirDrop**: drag files or photos onto the notch and drop them on **AirDrop** to send them.
+- **Hold files**: drop them on **Hold** instead and they wait there until you need them. Hover and click the small tray to see them, then drag them out again, one at a time or all together, as often as you like.
 - **Battery alerts**: charger in or out, 20% and 10% left, and Low Power Mode.
 - **Screens without a notch**: the same things appear in a small pill at the top.
 - **Black or glass**: keep it black like the notch, or use Apple's Liquid Glass for the open player and the pill. On macOS 14 and 15 it's a simpler blur.
@@ -66,6 +68,7 @@ If you clicked **Don't Allow**, turn it on in **System Settings > Privacy & Secu
 ## Good to know
 - Browser audio relies on an unofficial route that a macOS update could close. Spotify and Apple Music don't depend on it.
 - There's no favorite button for Spotify, because Spotify doesn't let other apps like a song without signing in. Click the song to open Spotify and like it there.
+- The sound icon shows what your Mac is using. If you play Spotify on another device through Spotify Connect, it still shows the Mac's.
 - On a single YouTube video, previous and next may do nothing. That's up to the website.
 - Files are held for 1 day unless you pick another time in **Settings**. To remove one yourself, point at it and click the ✕. The notch only points to your files: the originals are never moved or deleted, and dragging one out makes a copy. If you delete an original, it leaves the notch too.
 - A picture dragged from Photos or a web page has no file yet, so Covey keeps its own copy and deletes it when the time is up.

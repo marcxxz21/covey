@@ -48,14 +48,17 @@ private final class HoverHostingView<Content: View>: NSHostingView<Content> {
     override func mouseExited(with event: NSEvent) { super.mouseExited(with: event); onHoverChange?() }
 }
 
-/// Holds the SwiftUI view at a fixed size, always centred at the top of the window. If the view were
-/// resized with the window, SwiftUI would animate that too, and the island would slide in from the side.
+/// Holds the SwiftUI view at a fixed size, always centred on the notch. If the view were resized with
+/// the window, SwiftUI would animate that too, and the island would slide in from the side.
 /// Also where files are dropped.
 final class CanvasView: NSView {
-    var onDragOver: ((Bool) -> Void)?
-    var onDrop: ((NSPasteboard) -> Bool)?
+    /// Which side the file is over, or nil once it is gone.
+    var onDragOver: ((DropTarget?) -> Void)?
+    var onDrop: ((NSPasteboard, DropTarget) -> Bool)?
     private var canvas: NSView?
     var canvasSize = CGSize.zero { didSet { placeCanvas() } }
+    /// Where the middle of the notch is in this window. Not always its middle: a bubble is on one side.
+    var center: CGFloat = 0 { didSet { placeCanvas() } }
 
     func hold(_ view: NSView) {
         autoresizesSubviews = false
@@ -67,16 +70,21 @@ final class CanvasView: NSView {
     }
 
     // A file from the notch itself has a source in this app, and is not taken back.
-    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
         guard sender.draggingSource == nil, sender.draggingSourceOperationMask.contains(.copy) else { return [] }
-        onDragOver?(true)
+        onDragOver?(target(of: sender))
         return .copy
     }
-    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        sender.draggingSource == nil && sender.draggingSourceOperationMask.contains(.copy) ? .copy : []
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) { onDragOver?(nil) }
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        onDrop?(sender.draggingPasteboard, target(of: sender)) ?? false
     }
-    override func draggingExited(_ sender: (any NSDraggingInfo)?) { onDragOver?(false) }
-    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool { onDrop?(sender.draggingPasteboard) ?? false }
+
+    /// Each place takes its whole half, so there is no gap to miss.
+    private func target(of sender: any NSDraggingInfo) -> DropTarget {
+        convert(sender.draggingLocation, from: nil).x < center ? .hold : .airDrop
+    }
 
     override func setFrameSize(_ size: NSSize) {
         super.setFrameSize(size)
@@ -84,7 +92,7 @@ final class CanvasView: NSView {
     }
 
     private func placeCanvas() {
-        canvas?.frame = NSRect(x: (bounds.width - canvasSize.width) / 2, y: bounds.height - canvasSize.height,
+        canvas?.frame = NSRect(x: center - canvasSize.width / 2, y: bounds.height - canvasSize.height,
                               width: canvasSize.width, height: canvasSize.height)
     }
 }
@@ -95,6 +103,7 @@ final class IslandState: ObservableObject {
     @Published var presentation = Presentation()
     @Published var metrics = NotchMetrics()
     @Published var isGlass = false
+    @Published var dropTarget: DropTarget?
 }
 
 /// Keeps one island on every screen that should have one.
@@ -193,15 +202,18 @@ final class IslandController {
         panel.appearance = NSAppearance(named: .darkAqua)   // or glass turns pale over a white window
 
         let view = HoverHostingView(rootView: NotchView(
-            state: state, model: hub.playback, timer: hub.timer, shelf: hub.shelf, onClick: { [weak self] in self?.clicked() },
+            state: state, model: hub.playback, timer: hub.timer, shelf: hub.shelf, output: hub.output, onClick: { [weak self] in self?.clicked() },
             onTray: { [weak self] in self?.setFilesOpen(self?.filesOpen == false) }))
         view.sizingOptions = []
         view.safeAreaRegions = []   // otherwise content is pushed out from under the notch
         view.onHoverChange = { [weak self] in self?.checkPointer() }
         view.onSwipe = { [weak hub] in hub?.playback.send($0) }
         content.hold(view)
-        content.onDragOver = { [weak self] in self?.setDropping($0) }
-        content.onDrop = { [weak self] in self?.drop($0) ?? false }
+        content.onDragOver = { [weak self] in
+            self?.setDropping($0 != nil)
+            self?.setDropTarget($0)
+        }
+        content.onDrop = { [weak self] in self?.drop($0, on: $1) ?? false }
         panel.contentView = content
 
         changes = hub.changed.sink { [weak self] in self?.update() }
@@ -241,7 +253,7 @@ final class IslandController {
             panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenNone, .ignoresCycle]
         }
         // Room for every size, and an even amount wider than the notch so it stays on whole points.
-        content.canvasSize = CGSize(width: state.metrics.notch.width + 340, height: 340)
+        content.canvasSize = CGSize(width: state.metrics.notch.width + 380, height: 340)
         settle?.cancel()
         state.presentation = hub.presentation(pointerInside: pointerInside, filesOpen: filesOpen, dropping: dropping)
         rest()
@@ -249,7 +261,14 @@ final class IslandController {
 
     private func frame(for presentation: Presentation) -> NSRect {
         let size = state.metrics.size(for: presentation)
-        return NSRect(x: topCenter.x - size.width / 2, y: topCenter.y - size.height, width: size.width, height: size.height)
+        let bubble = presentation.bubble > 0 ? state.metrics.bubbleGap + presentation.bubble : 0
+        return NSRect(x: topCenter.x - size.width / 2, y: topCenter.y - size.height, width: size.width + bubble, height: size.height)
+    }
+
+    private func setPanel(to frame: NSRect) {
+        panel.setFrame(frame, display: false)
+        content.center = topCenter.x - panel.frame.minX
+        panel.displayIfNeeded()
     }
 
     /// Without a notch to hide behind, an idle island is simply gone. While it holds files it stays,
@@ -268,7 +287,7 @@ final class IslandController {
     private func transition(to new: Presentation) {
         settle?.cancel()
         let old = state.presentation
-        panel.setFrame(panel.frame.union(frame(for: new)), display: true)
+        setPanel(to: panel.frame.union(frame(for: new)))
         if !panel.isVisible { panel.orderFrontRegardless() }
         // While shrinking, the window is bigger than what is drawn: let clicks through until it has caught up.
         panel.ignoresMouseEvents = new.mode != .expanded
@@ -292,7 +311,7 @@ final class IslandController {
 
     /// The animation is over: shrink the window to exactly what is drawn.
     private func rest() {
-        panel.setFrame(frame(for: state.presentation), display: true)
+        setPanel(to: frame(for: state.presentation))
         panel.ignoresMouseEvents = false
         if isHidden(state.presentation) { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
         checkPointer()
@@ -318,8 +337,12 @@ final class IslandController {
 
     /// Grown by a point because at the very top of the screen the pointer is on the frame's edge.
     private var pointerIsOver: Bool {
-        !isHidden(state.presentation)
-            && frame(for: state.presentation).insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation)
+        guard !isHidden(state.presentation) else { return false }
+        let point = NSEvent.mouseLocation
+        if frame(for: state.presentation).insetBy(dx: -1, dy: -1).contains(point) { return true }
+        // The timer's bubble reaches past the open player. Pointing at it must not close what it opened.
+        return pointerInside && hub.timer.isActive
+            && frame(for: hub.presentation(pointerInside: false)).insetBy(dx: -1, dy: -1).contains(point)
     }
 
     private func checkPointer() {
@@ -364,15 +387,21 @@ final class IslandController {
     private func setDropping(_ new: Bool) {
         guard dropping != new else { return }
         dropping = new
+        if !new { setDropTarget(nil) }
         update()
     }
 
-    private func drop(_ pasteboard: NSPasteboard) -> Bool {
+    private func setDropTarget(_ new: DropTarget?) {
+        if state.dropTarget != new { state.dropTarget = new }   // asked many times a second
+    }
+
+    private func drop(_ pasteboard: NSPasteboard, on target: DropTarget) -> Bool {
         // Closes again; the hub shows the new count for a moment.
         dropping = false
         pointerInside = false
         filesOpen = false
-        let accepted = hub.shelf.accept(pasteboard)
+        setDropTarget(nil)
+        let accepted = target == .hold ? hub.shelf.accept(pasteboard) : AirDrop.send(pasteboard)
         update()
         return accepted
     }

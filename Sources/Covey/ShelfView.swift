@@ -1,19 +1,22 @@
 import SwiftUI
 
-/// The row of held files in the open player, or the place to drop new ones.
+/// Where a dragged file can go.
+enum DropTarget { case hold, airDrop }
+
+/// The row of held files in the open player, or the two places to drop new ones.
 struct ShelfView: View {
     @ObservedObject var shelf: FileShelf
     var isDropping: Bool
+    /// The place the file is over right now.
+    var target: DropTarget?
 
     var body: some View {
         if isDropping {
             HStack(spacing: 8) {
-                Image(systemName: "tray.and.arrow.down").font(.system(size: 16, weight: .medium))
-                Text("Drop to Hold").font(.system(size: 13, weight: .medium))
+                place("tray.and.arrow.down", "Hold", isOver: target == .hold)
+                place("dot.radiowaves.left.and.right", "AirDrop", isOver: target == .airDrop)
             }
-            .foregroundStyle(.white.opacity(0.85))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .animation(.easeOut(duration: 0.12), value: target)
             .padding(.horizontal, 18)
             .padding(.top, 4)
             .padding(.bottom, 12)
@@ -36,6 +39,20 @@ struct ShelfView: View {
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .padding(.horizontal, 14)   // so a long row ends before the edge
             .padding(.bottom, 8)
+        }
+    }
+
+    private func place(_ symbol: String, _ name: String, isOver: Bool) -> some View {
+        VStack(spacing: 5) {
+            Image(systemName: symbol).font(.system(size: 17, weight: .medium)).frame(height: 20)
+            Text(name).font(.system(size: 12, weight: .medium))
+        }
+        .foregroundStyle(.white.opacity(isOver ? 1 : 0.65))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.white.opacity(isOver ? 0.16 : 0), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(.white.opacity(isOver ? 0.9 : 0.35), style: StrokeStyle(lineWidth: 1.25, lineCap: .round, dash: [4, 4.5]))
         }
     }
 }
