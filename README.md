@@ -6,7 +6,7 @@
 <p align="center">Your music, in your MacBook's notch. Free, small and open source.</p>
 
 <p align="center">
-  <img src="docs/demo.gif" width="700" alt="Covey in the notch: a song playing, the player opening on hover, dragging the progress bar, turning on shuffle, starring the song, clicking it to open the music app, typing a custom timer, and battery alerts">
+  <img src="docs/demo.gif" width="700" alt="Covey in the notch: a song playing, the player opening on hover, dragging the progress bar, turning on shuffle, starring the song, switching the sound to AirPods, clicking the song to open its app, a custom timer in its own bubble, dragging a file to AirDrop or Hold, and battery alerts">
 </p>
 
 ## What it does
