@@ -29,14 +29,14 @@ To open the notch as a file comes near, Covey is told by macOS when the mouse is
 | `AudioOutput.swift`, `OutputMenu.swift` | Where the sound plays, its icon, the menu to change it, and noticing new headphones |
 | `PowerMonitor.swift` | Battery alerts |
 | `Updates.swift` | Asks GitHub for the newest version once a day |
-| `Bird.swift`, `BirdView.swift` | The bird that tells you about it. Its poses are drawn beforehand, in `Resources/Bird.heic`. |
+| `Bird.swift`, `BirdView.swift` | The bird that tells you about it. Its poses are drawn beforehand, in `Resources/Bird.heic`, and in one more file for each holiday. |
 | `Hub.swift` | Decides what the island shows, and how big it is |
 | `NotchController.swift` | One window per screen: finds the notch, resizes, handles the pointer |
 | `NotchView.swift`, `EqualizerBars.swift` | What you see |
 | `Glass.swift` | The glass look |
 | `SettingsWindow.swift`, `AppWindow.swift` | The settings, and the kind of window they and the custom timer use |
 | `Settings.swift` | The on/off switches, and which screens to use |
-| `Holiday.swift` | The menu bar icon, and the days it dresses up for |
+| `Holiday.swift` | The menu bar icon, and the days it and the bird dress up for |
 | `LoginItem.swift` | Open at login, which macOS keeps track of |
 | `scripts/make-icon.swift` | Draws the app icon |
 

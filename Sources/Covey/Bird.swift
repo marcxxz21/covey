@@ -42,7 +42,7 @@ final class Bird {
         }
         // Only when someone is there to see it, and it is not in the way.
         guard panel == nil, !isBusy(), updates.isPretend || Self.someoneIsThere, let point = spot(), !Self.isFullScreen(at: point),
-              let frames = BirdFrames.load() else { return }
+              let frames = BirdFrames.load(for: .today) else { return }
         waiting?.invalidate()
         waiting = nil
         updates.markAnnounced()

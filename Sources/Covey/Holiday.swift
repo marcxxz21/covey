@@ -1,6 +1,6 @@
 import AppKit
 
-/// The days Covey dresses up its menu bar icon for. Worked out on this Mac, nothing is looked up.
+/// The days Covey dresses up its menu bar icon and its bird for. Worked out on this Mac, nothing is looked up.
 enum Holiday: String, CaseIterable {
     case newYear, chineseNewYear, valentines, holyWeek, upGraduation, halloween, christmas
 

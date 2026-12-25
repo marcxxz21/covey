@@ -13,7 +13,13 @@ struct BirdFrames {
     /// Half closed and closed, for looking at you and for pointing.
     let blinks: [CGImage]
 
-    static func load(from url: URL? = Bundle.main.url(forResource: "Bird", withExtension: "heic")) -> BirdFrames? {
+    /// Dressed up on special days.
+    static func load(for holiday: Holiday?) -> BirdFrames? {
+        let usual = Bundle.main.url(forResource: "Bird", withExtension: "heic")
+        return load(from: holiday.flatMap { Bundle.main.url(forResource: "Bird-\($0.rawValue)", withExtension: "heic") } ?? usual)
+    }
+
+    static func load(from url: URL?) -> BirdFrames? {
         guard let url, let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let sheet = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
         else { return nil }
