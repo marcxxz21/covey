@@ -6,7 +6,7 @@
 <p align="center">Your music, in your MacBook's notch. Free, small and open source.</p>
 
 <p align="center">
-  <img src="docs/demo.gif" width="700" alt="Covey in the notch: a song playing, the player opening on hover, dragging the progress bar, turning on shuffle, starring the song, switching the sound to AirPods, clicking the song to open its app, a custom timer in its own bubble, dragging a file to AirDrop or Hold, and battery alerts">
+  <img src="docs/demo.gif" width="700" alt="Covey in the notch: a song playing, the player opening on hover, dragging the progress bar, turning on shuffle, starring the song, switching the sound to AirPods, clicking the song to open its app, a custom timer in its own bubble, dragging a file to AirDrop or Hold, battery alerts, and whistling for the bird, which pops out and does a trick">
 </p>
 
 ## What it does
@@ -34,7 +34,7 @@ It hides behind the notch when there's nothing to show. To change how it looks, 
 The bird has an outfit for each of these, and the menu bar icon changes with it.
 
 <p align="center">
-  <img src="docs/holidays.png" width="700" alt="Ten birds hanging from the notch: the usual one, and one dressed for New Year, Chinese New Year, Valentine's, Holy Week, Easter, Pride Month, UP graduation, Halloween and Christmas">
+  <img src="docs/holidays.gif" width="700" alt="Ten birds hanging from the notch, taking turns to look around: the usual one, and one dressed for New Year, Chinese New Year, Valentine's, Holy Week, Easter, Pride Month, UP graduation, Halloween and Christmas">
 </p>
 
 | Look | When |
