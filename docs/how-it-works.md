@@ -36,6 +36,7 @@ To open the notch as a file comes near, Covey is told by macOS when the mouse is
 | `Glass.swift` | The glass look |
 | `SettingsWindow.swift`, `AppWindow.swift` | The settings, and the kind of window they and the custom timer use |
 | `Settings.swift` | The on/off switches, and which screens to use |
+| `Holiday.swift` | The menu bar icon, and the days it dresses up for |
 | `LoginItem.swift` | Open at login, which macOS keeps track of |
 | `scripts/make-icon.swift` | Draws the app icon |
 
@@ -46,3 +47,5 @@ open dist/Covey.app --args --demo
 ```
 
 To see the bird, use `--pretend-update` the same way. It comes out after about five seconds.
+
+To see a holiday look, use `--pretend-holiday=halloween`, or `newYear`, `chineseNewYear`, `valentines`, `holyWeek`, `upGraduation` or `christmas`.

@@ -26,6 +26,7 @@ struct SettingsForm: View {
     @AppStorage(Setting.batteryAlerts.rawValue) private var batteryAlerts = true
     @AppStorage(Setting.headphoneAlerts.rawValue) private var headphoneAlerts = true
     @AppStorage(Setting.updateCheck.rawValue) private var updateCheck = true
+    @AppStorage(Setting.holidayLooks.rawValue) private var holidayLooks = true
     @State private var screen = ScreenChoice.id ?? ""
     @State private var screens = ScreenChoice.options
     @State private var login = LoginItem.state
@@ -53,6 +54,10 @@ struct SettingsForm: View {
                 }
                 Picker("Show on", selection: $screen) {
                     ForEach(screens, id: \.id) { Text($0.name).tag($0.id) }
+                }
+                Toggle(isOn: $holidayLooks) {
+                    Text("Holiday looks")
+                    Text("Dresses up the menu bar icon on special days")
                 }
             }
             Section("Show in the notch") {
@@ -102,6 +107,7 @@ struct SettingsForm: View {
         .onChange(of: browserAudio) { apply() }
         .onChange(of: batteryAlerts) { apply() }
         .onChange(of: updateCheck) { apply() }
+        .onChange(of: holidayLooks) { apply() }
         .onChange(of: holdTime) { shelf.refresh() }
         .onChange(of: screen) {
             ScreenChoice.pick(screen)

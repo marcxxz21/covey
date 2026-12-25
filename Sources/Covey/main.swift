@@ -19,7 +19,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SettingsWindow.setUp(shelf: hub.shelf) { [weak self] in self?.applySettings() }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = Self.menuBarIcon()
         item.menu = makeMenu()
         statusItem = item
 
@@ -27,6 +26,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updates.onChange = { [weak self] in
             self?.statusItem?.menu = self?.makeMenu()
             self?.bird?.newsArrived()
+        }
+        for name in [Notification.Name.NSCalendarDayChanged, .NSSystemClockDidChange, .NSSystemTimeZoneDidChange] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateIcon() }
+            }
         }
         hub.start()
         applySettings()
@@ -60,33 +64,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         islands?.update()
         hub.changed.send()
         updates.apply()
+        updateIcon()
     }
+
+    private func updateIcon() { statusItem?.button?.image = MenuBarIcon.image(for: Holiday.today) }
 
     @objc private func startTimer(_ item: NSMenuItem) { hub.timer.start(TimeInterval(item.tag * 60)) }
 
     @objc private func openUpdate() { updates.openPage() }
 
     @objc private func customTimer() { CustomTimerWindow.show(for: hub.timer) }
-
-    /// The app icon's bird-shaped sound wave, simplified to four bars and a beak.
-    private static func menuBarIcon() -> NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            NSColor.black.setFill()
-            for (x, bottom, top) in [(0.5, 7.0, 10.0), (4.0, 4.0, 10.5), (7.5, 2.5, 12.0), (11.0, 4.5, 15.5)] {
-                NSBezierPath(roundedRect: NSRect(x: x, y: bottom, width: 2.4, height: top - bottom),
-                             xRadius: 1.2, yRadius: 1.2).fill()
-            }
-            let beak = NSBezierPath()
-            beak.move(to: NSPoint(x: 14.3, y: 14.8))
-            beak.line(to: NSPoint(x: 17.3, y: 13.1))
-            beak.line(to: NSPoint(x: 14.3, y: 12.2))
-            beak.fill()
-            return true
-        }
-        image.isTemplate = true
-        image.accessibilityDescription = "Covey"
-        return image
-    }
 
     @objc private func showSettings() { SettingsWindow.show() }
 }

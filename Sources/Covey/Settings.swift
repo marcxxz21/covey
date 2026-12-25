@@ -6,6 +6,7 @@ enum Setting: String {
     case batteryAlerts
     case headphoneAlerts
     case updateCheck
+    case holidayLooks
 
     var isOn: Bool {
         UserDefaults.standard.object(forKey: rawValue) as? Bool ?? true
