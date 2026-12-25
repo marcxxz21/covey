@@ -48,4 +48,4 @@ open dist/Covey.app --args --demo
 
 To see the bird, use `--pretend-update` the same way. It comes out after about five seconds.
 
-To see a holiday look, use `--pretend-holiday=halloween`, or `newYear`, `chineseNewYear`, `valentines`, `holyWeek`, `upGraduation` or `christmas`.
+To see a holiday look, use `--pretend-holiday=halloween`, or `newYear`, `chineseNewYear`, `valentines`, `holyWeek`, `pride`, `upGraduation` or `christmas`.

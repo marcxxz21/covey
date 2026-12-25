@@ -2,7 +2,7 @@ import AppKit
 
 /// The days Covey dresses up its menu bar icon and its bird for. Worked out on this Mac, nothing is looked up.
 enum Holiday: String, CaseIterable {
-    case newYear, chineseNewYear, valentines, holyWeek, upGraduation, halloween, christmas
+    case newYear, chineseNewYear, valentines, holyWeek, pride, upGraduation, halloween, christmas
 
     /// For trying it out: `open Covey.app --args --pretend-holiday=halloween`.
     static let pretend = CommandLine.arguments.first { $0.hasPrefix("--pretend-holiday=") }
@@ -21,6 +21,7 @@ enum Holiday: String, CaseIterable {
         case .chineseNewYear: isTheDay || Self.isChineseNewYear(date, calendar, daysAhead: -1...0) ? "Kung Hei Fat Choi!" : "Lucky days ahead!"
         case .valentines: isTheDay ? "Happy Valentine’s!" : "Happy love month!"
         case .holyWeek: isTheDay ? "Happy Easter!" : "Blessed Holy Week"
+        case .pride: "Happy Pride!"
         case .upGraduation: "Congrats, grads!"
         case .halloween: isTheDay ? "Happy Halloween!" : month == 11 ? "Hello!" : "Spooky season!"   // in November people visit their dead
         case .christmas: isTheDay ? "Merry Christmas!" : "It’s Christmas time!"
@@ -36,7 +37,7 @@ enum Holiday: String, CaseIterable {
         case .chineseNewYear: return Self.isChineseNewYear(date, calendar, daysAhead: 0...0)
         case .valentines: return (day.month, day.day) == (2, 14)
         case .holyWeek: return day.year.map(Self.easter).map { ($0.month, $0.day) == (day.month, day.day) } ?? false
-        case .upGraduation: return false
+        case .pride, .upGraduation: return false
         case .halloween: return (day.month, day.day) == (10, 31)
         case .christmas: return (day.month, day.day) == (12, 25)
         }
@@ -66,6 +67,7 @@ enum Holiday: String, CaseIterable {
         switch (month, day) {
         case (1, 1...6): return .newYear   // to Epiphany
         case (2, 8...20): return .valentines
+        case (6, _): return .pride
         case (7, _) where year == 2027, (8, ...15) where year == 2027: return .upGraduation
         case (10, 15...), (11, ...15): return .halloween
         case (12, _): return day <= lastDayOfChristmas(year, calendar) ? .christmas : .newYear
@@ -113,13 +115,14 @@ private extension Calendar {
 /// The app icon's bird-shaped sound wave, simplified to four bars and a beak, with something on for the holidays.
 enum MenuBarIcon {
     static func image(for holiday: Holiday?) -> NSImage {
+        let isInColor = holiday == .pride || holiday == .upGraduation
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            (holiday == .upGraduation ? NSColor.labelColor : .black).set()
+            (isInColor ? NSColor.labelColor : .black).set()
             draw(holiday)
             return true
         }
-        if holiday == .upGraduation {
-            image.cacheMode = .never   // the only one in colour, so it has to follow light and dark by itself
+        if isInColor {
+            image.cacheMode = .never   // it has to follow light and dark by itself
         } else {
             image.isTemplate = true
         }
@@ -143,6 +146,8 @@ enum MenuBarIcon {
             body(low); head(low); heart()
         case .holyWeek:
             head(low); candles()
+        case .pride:
+            prideBird()
         case .upGraduation:
             upBird()
         case .halloween:
@@ -218,6 +223,23 @@ enum MenuBarIcon {
         }
     }
 
+    private static var isDark: Bool { NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
+
+    private static func color(_ hex: Int) -> NSColor {
+        NSColor(srgbRed: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255, alpha: 1)
+    }
+
+    /// All six bars of the app icon, one for each colour of the flag.
+    private static func prideBird() {
+        let flag = isDark ? [0xFF453A, 0xFF9F0A, 0xFFD60A, 0x30D158, 0x4A90FF, 0xC26BF0] : [0xE0201B, 0xF57C00, 0xE8B400, 0x0A8F3A, 0x1F5BFF, 0x8A25B5]
+        let bars = [(6.4, 9.4), (3.9, 9.4), (2.0, 10.0), (1.0, 11.0), (1.1, 12.6), (3.1, 16.4)]
+        for (index, (bottom, top)) in bars.enumerated() {
+            color(flag[index]).set()
+            bar(1 + 2.6 * Double(index), (bottom + top) / 2, 2, top - bottom, 1).fill()
+        }
+        polygon([(15.4, 15.4), (17.9, 13.8), (15.4, 12.7)]).fill()
+    }
+
     /// The bird as the letters UP, for the University of the Philippines: the body is the U, wearing
     /// the graduates' sash, and the neck and head are the P.
     private static func upBird() {
@@ -238,7 +260,6 @@ enum MenuBarIcon {
         }
         polygon([(16.1, 14.5), (18, 12.9), (16.1, 11.6)]).fill()
 
-        let isDark = NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let maroon = isDark ? NSColor(srgbRed: 0.87, green: 0.16, blue: 0.36, alpha: 1) : NSColor(srgbRed: 0.66, green: 0.07, blue: 0.24, alpha: 1)
         let gold = isDark ? NSColor(srgbRed: 1, green: 0.72, blue: 0.22, alpha: 1) : NSColor(srgbRed: 0.93, green: 0.55, blue: 0.08, alpha: 1)
         NSGraphicsContext.saveGraphicsState()
