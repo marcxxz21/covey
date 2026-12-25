@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Resources/Covey.png" width="128" alt="Covey icon">
+  <img src="https://raw.githubusercontent.com/marcxxz21/covey/logo/logo.png" width="128" alt="Covey icon">
 </p>
 
 <h1 align="center">Covey</h1>
