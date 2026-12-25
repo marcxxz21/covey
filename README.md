@@ -21,7 +21,7 @@
 - **Hold files**: drop them on **Hold** instead and they wait there until you need them. Hover and click the small tray to see them, then drag them out again, one at a time or all together, as often as you like.
 - **Battery alerts**: charger in or out, 20% and 10% left, and Low Power Mode.
 - **Headphone alerts**: a quick checkmark when your AirPods or other headphones connect.
-- **Updates**: when there's a new version, the bird drops out of the notch to tell you, and once more a week later if you missed it. Hover over it to get the download.
+- **Updates**: when there's a new version, the bird drops out of the notch to tell you, and once more a week later if you missed it. Hover over it to get the download, then follow [these steps](#update).
 - **Screens without a notch**: the same things appear in a small pill at the top.
 - **Black or glass**: keep it black like the notch, or use Apple's Liquid Glass for the open player and the pill. On macOS 14 and 15 it's a simpler blur.
 - **Pick your screen**: show Covey on all screens, or only the one you choose.
@@ -55,13 +55,18 @@ Open **System Settings > Privacy & Security** and scroll down to **Security**. N
 ### 4. Play something
 A small bird appears in your menu bar. Play a song and Covey shows up beside the notch. If macOS asks to let Covey control Spotify or Music, click **Allow**.
 
-**To update,** you don't need to uninstall anything:
-1. Download the new version and open it.
-2. Quit Covey: click the bird in the menu bar and choose **Quit Covey**.
-3. Drag Covey onto **Applications** and choose **Replace**. Your settings stay.
-4. Open Covey. You may need to repeat steps 2 and 3 of the install above.
-
 **To quit,** click the bird in the menu bar and choose **Quit Covey**.
+
+## Update
+You don't need to uninstall anything, and your settings stay.
+
+1. When the bird tells you there's a new version, click **Get**. You can also choose **Update Available** in its menu, or go to the [latest release](https://github.com/marcxxz21/covey/releases/latest).
+2. Download `Covey-x.y.z.dmg` and open it.
+3. Quit Covey: click the bird in the menu bar and choose **Quit Covey**.
+4. Drag **Covey** onto **Applications** and choose **Replace**.
+5. Open Covey again. If macOS says it can't verify it, [click Open Anyway](#3-click-open-anyway) like the first time.
+
+The bird arrived in 0.1.15. On an older version, start from the latest release.
 
 ## Permissions
 | Feature | Permission |
