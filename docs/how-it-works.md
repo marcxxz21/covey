@@ -29,7 +29,7 @@ To open the notch as a file comes near, Covey is told by macOS when the mouse is
 | `AudioOutput.swift`, `OutputMenu.swift` | Where the sound plays, its icon, the menu to change it, and noticing new headphones |
 | `PowerMonitor.swift` | Battery alerts |
 | `Updates.swift` | Asks GitHub for the newest version once a day |
-| `Bird.swift`, `BirdView.swift` | The bird. It comes out for a new version, once per holiday to say hi, and when you whistle for it. Its poses are drawn beforehand, in `Resources/Bird.heic`, and in one more file for each holiday. |
+| `Bird.swift`, `BirdView.swift` | The bird. It comes out for a new version, to say hi when a holiday look begins and on the day itself, and when you whistle for it. Its poses are drawn beforehand, in `Resources/Bird.heic`, and in one more file for each holiday. |
 | `Hub.swift` | Decides what the island shows, and how big it is |
 | `NotchController.swift` | One window per screen: finds the notch, resizes, handles the pointer |
 | `NotchView.swift`, `EqualizerBars.swift` | What you see |

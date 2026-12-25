@@ -22,11 +22,35 @@
 - **Battery alerts**: charger in or out, 20% and 10% left, and Low Power Mode.
 - **Headphone alerts**: a quick checkmark when your AirPods or other headphones connect.
 - **Updates**: when there's a new version, the bird drops out of the notch to tell you, and once more a week later if you missed it. Hover over it to get the download, then follow [these steps](#update).
+- **Whistle for Covey**: call the bird from the menu bar. It peeks out, drops in and does a trick. Click it for another one.
+- **Holidays**: the bird and the menu bar icon [dress up](#holidays) for special days, and the bird comes out to say hi.
 - **Screens without a notch**: the same things appear in a small pill at the top.
 - **Black or glass**: keep it black like the notch, or use Apple's Liquid Glass for the open player and the pill. On macOS 14 and 15 it's a simpler blur.
 - **Pick your screen**: show Covey on all screens, or only the one you choose.
 
-It hides behind the notch when there's nothing to show. To change how it looks, which screen it's on or how long files are held, click the bird in the menu bar and choose **Settings…**. You can also turn off browser audio, battery alerts, headphone alerts and the check for updates there, or have Covey open by itself when you log in.
+It hides behind the notch when there's nothing to show. To change how it looks, which screen it's on or how long files are held, click the bird in the menu bar and choose **Settings…**. You can also turn off browser audio, battery alerts, headphone alerts, holiday looks and the check for updates there, or have Covey open by itself when you log in.
+
+## Holidays
+The bird has an outfit for each of these, and the menu bar icon changes with it.
+
+<p align="center">
+  <img src="docs/holidays.png" width="700" alt="Ten birds hanging from the notch: the usual one, and one dressed for New Year, Chinese New Year, Valentine's, Holy Week, Easter, Pride Month, UP graduation, Halloween and Christmas">
+</p>
+
+| Look | When |
+| --- | --- |
+| New Year | After Christmas week, to January 6 |
+| Chinese New Year | From 12 days before, to the day after |
+| Valentine's | February 8 to 20 |
+| Holy Week | Palm Sunday to Easter, with its own bird on Easter Sunday |
+| Pride Month | June |
+| UP graduation | July 1 to August 15, 2027 |
+| Halloween | October 15 to November 15 |
+| Christmas | From December 1, through Christmas week |
+
+The bird says hi once when a look begins, and once more on the day itself, like "Merry Christmas!" on December 25. It waits while you're in full screen or away. Your Mac works out the dates by itself, so nothing is looked up online. If you'd rather have the usual bird all year, turn off **Holiday looks** in **Settings…**.
+
+The UP look is a personal tribute to the University of the Philippines class of 2027. It isn't official or connected to the university.
 
 ## Install
 You need a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later. It takes about two minutes.
