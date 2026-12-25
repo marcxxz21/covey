@@ -60,11 +60,31 @@ A small bird appears in your menu bar. Play a song and Covey shows up beside the
 ## Update
 You don't need to uninstall anything, and your settings stay.
 
-1. When the bird tells you there's a new version, click **Get**. You can also choose **Update Available** in its menu, or go to the [latest release](https://github.com/marcxxz21/covey/releases/latest).
-2. Download `Covey-x.y.z.dmg` and open it.
-3. Quit Covey: click the bird in the menu bar and choose **Quit Covey**.
-4. Drag **Covey** onto **Applications** and choose **Replace**.
-5. Open Covey again. If macOS says it can't verify it, [click Open Anyway](#3-click-open-anyway) like the first time.
+### 1. Click Get
+When there's a new version, the bird comes out of the notch. Hover over it and click **Get**. You can also choose **Update Available** in its menu, or go to the [latest release](https://github.com/marcxxz21/covey/releases/latest).
+
+<p align="center">
+  <img src="docs/update-1-get.png" width="340" alt="The bird hanging from the notch, pointing at the new version and an outlined Get button">
+</p>
+
+Download `Covey-x.y.z.dmg` and open it.
+
+### 2. Quit Covey
+Click the bird in the menu bar and choose **Quit Covey**.
+
+<p align="center">
+  <img src="docs/update-2-quit.png" width="233" alt="The menu of the bird in the menu bar, with Quit Covey outlined">
+</p>
+
+### 3. Drag and replace
+Drag **Covey** onto **Applications**, like the first time. When macOS says it's already there, choose **Replace**.
+
+<p align="center">
+  <img src="docs/update-3-replace.png" width="404" alt="macOS saying an older Covey already exists, with the Replace button outlined">
+</p>
+
+### 4. Open Covey again
+If macOS says it can't verify it, [click Open Anyway](#3-click-open-anyway) like the first time.
 
 The bird arrived in 0.1.15. On an older version, start from the latest release.
 
