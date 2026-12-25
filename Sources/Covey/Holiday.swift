@@ -13,6 +13,47 @@ enum Holiday: String, CaseIterable {
         return pretend ?? on(Date())
     }
 
+    /// What the bird says: one thing on the day itself, something lighter around it. Short, as it has to fit in its label.
+    func greeting(on date: Date = Date()) -> String {
+        let calendar = Calendar.gregorian, month = calendar.component(.month, from: date), isTheDay = isTheDay(date)
+        return switch self {
+        case .newYear: isTheDay || month == 1 ? "Happy New Year!" : "Almost \(season(on: date))!"
+        case .chineseNewYear: isTheDay || Self.isChineseNewYear(date, calendar, daysAhead: -1...0) ? "Kung Hei Fat Choi!" : "Lucky days ahead!"
+        case .valentines: isTheDay ? "Happy Valentine’s!" : "Happy love month!"
+        case .holyWeek: isTheDay ? "Happy Easter!" : "Blessed Holy Week"
+        case .upGraduation: "Congrats, grads!"
+        case .halloween: isTheDay ? "Happy Halloween!" : month == 11 ? "Hello!" : "Spooky season!"   // in November people visit their dead
+        case .christmas: isTheDay ? "Merry Christmas!" : "It’s Christmas time!"
+        }
+    }
+
+    /// The day it is all about. For Holy Week that is Easter.
+    func isTheDay(_ date: Date = Date()) -> Bool {
+        if Self.pretend != nil { return true }
+        let calendar = Calendar.gregorian, day = calendar.dateComponents([.year, .month, .day], from: date)
+        switch self {
+        case .newYear: return (day.month, day.day) == (1, 1)
+        case .chineseNewYear: return Self.isChineseNewYear(date, calendar, daysAhead: 0...0)
+        case .valentines: return (day.month, day.day) == (2, 14)
+        case .holyWeek: return day.year.map(Self.easter).map { ($0.month, $0.day) == (day.month, day.day) } ?? false
+        case .upGraduation: return false
+        case .halloween: return (day.month, day.day) == (10, 31)
+        case .christmas: return (day.month, day.day) == (12, 25)
+        }
+    }
+
+    /// Which bird comes out. Easter Sunday has its own.
+    func outfit(on date: Date = Date()) -> String { self == .holyWeek && isTheDay(date) ? "easter" : rawValue }
+
+    /// The days before Easter are no time for dancing.
+    func isQuiet(on date: Date = Date()) -> Bool { self == .holyWeek && !isTheDay(date) }
+
+    /// The year this holiday belongs to. The New Year look starts in December, but is one holiday.
+    func season(on date: Date) -> Int {
+        let calendar = Calendar.gregorian, year = calendar.component(.year, from: date)
+        return self == .newYear && calendar.component(.month, from: date) == 12 ? year + 1 : year
+    }
+
     static func on(_ date: Date, timeZone: TimeZone = .current) -> Holiday? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -43,11 +84,11 @@ enum Holiday: String, CaseIterable {
         return min(25 + (8 - calendar.component(.weekday, from: christmas)) % 7, 30)
     }
 
-    /// From 12 days before until the day after.
-    private static func isChineseNewYear(_ date: Date, _ calendar: Calendar) -> Bool {
+    /// By itself: from 12 days before until the day after.
+    private static func isChineseNewYear(_ date: Date, _ calendar: Calendar, daysAhead: ClosedRange<Int> = -1...12) -> Bool {
         var chinese = Calendar(identifier: .chinese)
         chinese.timeZone = calendar.timeZone
-        return (-1...12).contains { offset in
+        return daysAhead.contains { offset in
             guard let other = calendar.date(byAdding: .day, value: offset, to: date) else { return false }
             let day = chinese.dateComponents([.month, .day], from: other)
             return day.month == 1 && day.day == 1
@@ -62,6 +103,11 @@ enum Holiday: String, CaseIterable {
         let n = h + l - 7 * ((a + 11 * h + 22 * l) / 451) + 114
         return (n / 31, n % 31 + 1)
     }
+}
+
+private extension Calendar {
+    /// Not `.current`, which may count its years differently.
+    static let gregorian = Calendar(identifier: .gregorian)
 }
 
 /// The app icon's bird-shaped sound wave, simplified to four bars and a beak, with something on for the holidays.

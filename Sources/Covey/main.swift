@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         for name in [Notification.Name.NSCalendarDayChanged, .NSSystemClockDidChange, .NSSystemTimeZoneDidChange] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.updateIcon() }
+                MainActor.assumeIsolated { self?.updateLooks() }
             }
         }
         hub.start()
@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timers.addItem(.separator())
         timers.addItem(withTitle: "Custom…", action: #selector(customTimer), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Start Timer", action: nil, keyEquivalent: "").submenu = timers
+        menu.addItem(withTitle: "Whistle for Covey", action: #selector(whistle), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Quit Covey", action: #selector(NSApplication.terminate), keyEquivalent: "q")
@@ -64,10 +65,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         islands?.update()
         hub.changed.send()
         updates.apply()
-        updateIcon()
+        updateLooks()
     }
 
-    private func updateIcon() { statusItem?.button?.image = MenuBarIcon.image(for: Holiday.today) }
+    private func updateLooks() {
+        statusItem?.button?.image = MenuBarIcon.image(for: Holiday.today)
+        bird?.newsArrived()
+    }
+
+    @objc private func whistle() { bird?.call() }
 
     @objc private func startTimer(_ item: NSMenuItem) { hub.timer.start(TimeInterval(item.tag * 60)) }
 

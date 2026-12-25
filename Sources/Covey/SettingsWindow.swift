@@ -57,7 +57,7 @@ struct SettingsForm: View {
                 }
                 Toggle(isOn: $holidayLooks) {
                     Text("Holiday looks")
-                    Text("Dresses up the bird on special days")
+                    Text("The bird dresses up and says hi on special days")
                 }
             }
             Section("Show in the notch") {

@@ -16,7 +16,7 @@ struct BirdFrames {
     /// Dressed up on special days.
     static func load(for holiday: Holiday?) -> BirdFrames? {
         let usual = Bundle.main.url(forResource: "Bird", withExtension: "heic")
-        return load(from: holiday.flatMap { Bundle.main.url(forResource: "Bird-\($0.rawValue)", withExtension: "heic") } ?? usual)
+        return load(from: holiday.flatMap { Bundle.main.url(forResource: "Bird-\($0.outfit())", withExtension: "heic") } ?? usual)
     }
 
     static func load(from url: URL?) -> BirdFrames? {
@@ -41,15 +41,15 @@ struct BirdFrames {
 }
 
 struct BirdView: View {
-    static let size = CGSize(width: 256, height: 156)
+    static let size = CGSize(width: 272, height: 156)
     /// Where its neck is in the window, and how far that is from the middle of the notch.
-    static let axis: CGFloat = 60, fromCenter: CGFloat = 22
+    static let axis: CGFloat = 76, fromCenter: CGFloat = 22
     private static let labelStart = axis + 43, labelMiddle: CGFloat = 67, labelHeight: CGFloat = 31
 
     @ObservedObject var state: BirdState
     let frames: BirdFrames
-    let version: String
-    var onGet: () -> Void
+    let visit: Bird.Visit
+    var onClick: () -> Void
 
     static func isOn(_ point: CGPoint, pointing: Bool) -> Bool {
         let bird = CGRect(x: axis - 40, y: 0, width: 82, height: 134)
@@ -64,13 +64,14 @@ struct BirdView: View {
                 Pose(turn: state.turn) { Image(decorative: frames.feathers[min(max(Int($0.rounded()), 0), frames.feathers.count - 1)], scale: 2) }
                     .rotationEffect(.degrees(state.swing), anchor: UnitPoint(x: 0.5, y: 0.75))   // where it leaves the head
             }
+            .rotationEffect(.degrees(state.lean), anchor: UnitPoint(x: 0.5, y: BirdFrames.spare / BirdFrames.cell.height))   // from the notch
             .shadow(color: .black.opacity(0.28), radius: 5, y: 2)   // it is nearly white, and so are many windows
             .contentShape(Rectangle())
-            .onTapGesture(perform: onGet)
+            .onTapGesture(perform: onClick)
             .accessibilityHidden(true)
             .opacity(state.reduceMotion && !state.isOut ? 0 : 1)
             .offset(x: Self.axis - BirdFrames.cell.width / 2,
-                    y: -BirdFrames.spare - (state.isOut || state.reduceMotion ? 0 : 142))
+                    y: -BirdFrames.spare - (state.isOut || state.reduceMotion ? 0 : 142) + state.dip)
 
             ZStack(alignment: .leading) {   // stays put, so the label grows out of the beak and not from a corner
                 if state.isPointing { label.transition(.scale(scale: 0.5, anchor: .leading).combined(with: .opacity)) }
@@ -82,16 +83,29 @@ struct BirdView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    private var isUpdate: Bool {
+        if case .update = visit { true } else { false }
+    }
+
+    private var words: String {
+        switch visit {
+        case .update(let version): version
+        case .hello(let words): words
+        }
+    }
+
     private var label: some View {
         HStack(spacing: 9) {
-            Text(version).font(.system(size: 13, weight: .semibold).monospacedDigit()).foregroundStyle(.white)
-            Button("Get", action: onGet)
-                .buttonStyle(GetButtonStyle())
-                .accessibilityLabel("Get Covey \(version)")
+            Text(words).font(.system(size: 13, weight: .semibold).monospacedDigit()).foregroundStyle(.white)
+            if isUpdate {
+                Button("Get", action: onClick)
+                    .buttonStyle(GetButtonStyle())
+                    .accessibilityLabel("Get Covey \(words)")
+            }
         }
         .lineLimit(1)
         .padding(.leading, 13)
-        .padding(.trailing, 5)
+        .padding(.trailing, isUpdate ? 5 : 13)
         .frame(height: Self.labelHeight)
         .background(.black, in: Capsule())
         .fixedSize()

@@ -89,6 +89,11 @@ final class Updates {
         return defaults.bool(forKey: Self.announcedEnoughKey) || Date().timeIntervalSince(last) < 7 * Self.day
     }
 
+    var wasAnnouncedToday: Bool {
+        if isPretend { return pretendAnnounced }
+        return (defaults.object(forKey: Self.announcedAtKey) as? Date).map(Calendar.current.isDateInToday) ?? false
+    }
+
     func markAnnounced() {
         if isPretend { return pretendAnnounced = true }
         defaults.set(defaults.string(forKey: Self.announcedKey) == available, forKey: Self.announcedEnoughKey)
