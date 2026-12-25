@@ -14,7 +14,9 @@ struct NotchShape: Shape {
 
     func path(in r: CGRect) -> Path {
         if topRadius > 0 {
-            return Path(roundedRect: r, cornerRadius: min(radius, r.height / 2), style: .continuous)
+            var p = Path(roundedRect: r, cornerRadius: min(radius, r.height / 2), style: .continuous)
+            p.move(to: r.origin)   // clipping to a plain rounded rectangle lags behind while the height animates
+            return p
         }
         var p = Path()
         p.move(to: CGPoint(x: r.minX, y: r.minY))
@@ -27,6 +29,17 @@ struct NotchShape: Shape {
         p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY), control: CGPoint(x: r.maxX - flare, y: r.minY))
         p.closeSubpath()
         return p
+    }
+}
+
+extension AnyTransition {
+    /// Gone before the shrinking player reaches it.
+    static var quickOut: AnyTransition { .asymmetric(insertion: .opacity, removal: .opacity.animation(.easeOut(duration: 0.1))) }
+
+    /// Out first, then in, so two things in the same place never show through each other.
+    static var swap: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.22).delay(0.12)),
+                    removal: .opacity.animation(.easeOut(duration: 0.18)))
     }
 }
 
@@ -46,7 +59,7 @@ struct NotchView: View {
     private var notch: CGSize { metrics.notch }
     private var size: CGSize { metrics.size(for: shown) }
     /// Next to the camera only black blends in, so there glass waits until the player opens.
-    private var isGlass: Bool { state.isGlass && (expanded || (!metrics.hasNotch && shown.mode == .compact)) }
+    private var isGlass: Bool { state.isGlass && (expanded || !metrics.hasNotch) }
     private var smallCover: CGFloat { min(22, notch.height - 8) }
 
     private var shape: NotchShape {
@@ -66,11 +79,6 @@ struct NotchView: View {
 
     private var island: some View {
         ZStack(alignment: .top) {
-            if isGlass {
-                GlassBackground(shape: shape, solid: metrics.hasNotch ? notch.height : 0).transition(.opacity)
-            } else {
-                Color.black
-            }
             if shown.mode != .idle, shown.music, let track = model.track { music(track) }
             if shown.timer { expanded ? AnyView(timerRow) : AnyView(compactTimer) }
             if shown.files, shown.mode == .compact { compactFiles }
@@ -79,6 +87,14 @@ struct NotchView: View {
             if let alert = shown.alert { alertRow(alert) }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
+        // Not in the stack: what leaves a stack drops to its back, and would vanish behind this instead of fading.
+        .background {
+            if isGlass {
+                GlassBackground(shape: shape, solid: metrics.hasNotch ? notch.height : 0).transition(.opacity)
+            } else {
+                Color.black
+            }
+        }
         .clipShape(shape)
         .contentShape(shape)
         .onTapGesture(perform: onClick)
@@ -127,16 +143,16 @@ struct NotchView: View {
     /// One cover and one set of bars, which travel between the small and the open layout.
     @ViewBuilder private func music(_ track: Track) -> some View {
         if expanded {
-            details(track).transition(.opacity)
-            openButton.transition(.opacity)
-            if let isFavorite = track.isFavorite { favoriteButton(isFavorite).transition(.opacity) }
+            details(track).transition(.quickOut)
+            openButton.transition(.quickOut)
+            if let isFavorite = track.isFavorite { favoriteButton(isFavorite).transition(.quickOut) }
         }
         cover
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, expanded ? 26 : 14)
             .padding(.top, expanded ? metrics.topInset + 6 : (notch.height - smallCover) / 2)
             .allowsHitTesting(!expanded)   // clicks belong to `openButton` underneath
-            .transition(.opacity)
+            .transition(.swap)
         EqualizerBars(isPlaying: track.isPlaying, color: model.tint)
             .frame(width: 16, height: 14)
             .accessibilityHidden(true)
@@ -144,7 +160,7 @@ struct NotchView: View {
             .padding(.trailing, expanded ? 26 : 16)
             .padding(.top, expanded ? metrics.topInset + 27 : (notch.height - 14) / 2)
             .allowsHitTesting(!expanded)
-            .transition(.opacity)
+            .transition(.swap)
     }
 
     // MARK: Small layouts
@@ -157,7 +173,7 @@ struct NotchView: View {
         }
         .padding(.horizontal, 16)
         .frame(height: notch.height)
-        .transition(.opacity)
+        .transition(.swap)
     }
 
     private var compactTimer: some View {

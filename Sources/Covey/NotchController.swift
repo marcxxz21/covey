@@ -168,6 +168,7 @@ final class IslandManager {
 @MainActor
 final class IslandController {
     private static let animationTime: TimeInterval = 0.38
+    private static let alertCloseTime: TimeInterval = 0.5   // nobody is waiting for it, so it can take its time
     private static let openDelay: TimeInterval = 0.08   // ignore the pointer just passing by
     private static let closeDelay: TimeInterval = 0.2
 
@@ -292,14 +293,15 @@ final class IslandController {
         // While shrinking, the window is bigger than what is drawn: let clicks through until it has caught up.
         panel.ignoresMouseEvents = new.mode != .expanded
 
+        let time = old.alert != nil && new.alert == nil && new.mode != .expanded ? Self.alertCloseTime : Self.animationTime
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        withAnimation(reduceMotion ? nil : .spring(duration: Self.animationTime, bounce: 0)) {
+        withAnimation(reduceMotion ? nil : .spring(duration: time, bounce: 0)) {
             state.presentation = new
         }
 
         let work = DispatchWorkItem { [weak self] in self?.rest() }
         settle = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.animationTime + 0.05, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + time + 0.05, execute: work)
 
         if new.mode != .expanded {
             expandedTimer?.invalidate()
