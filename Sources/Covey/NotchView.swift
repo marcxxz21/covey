@@ -196,7 +196,11 @@ struct NotchView: View {
         ends {
             Image(systemName: alert.icon).symbolRenderingMode(.monochrome).font(.system(size: 14, weight: .semibold))
         } _: {
-            Text(alert.text).font(.system(size: 13, weight: .semibold).monospacedDigit()).lineLimit(1).fixedSize()
+            if alert.isCheck {
+                Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.green)
+            } else {
+                Text(alert.text).font(.system(size: 13, weight: .semibold).monospacedDigit()).lineLimit(1).fixedSize()
+            }
         }
         .foregroundStyle(alert.color)
         .accessibilityElement(children: .ignore)

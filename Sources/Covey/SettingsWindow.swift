@@ -24,6 +24,7 @@ struct SettingsForm: View {
     @AppStorage(HoldTime.key) private var holdTime = HoldTime.day
     @AppStorage(Setting.browserAudio.rawValue) private var browserAudio = true
     @AppStorage(Setting.batteryAlerts.rawValue) private var batteryAlerts = true
+    @AppStorage(Setting.headphoneAlerts.rawValue) private var headphoneAlerts = true
     @State private var screen = ScreenChoice.id ?? ""
     @State private var screens = ScreenChoice.options
     @State private var login = LoginItem.state
@@ -57,6 +58,10 @@ struct SettingsForm: View {
                 Toggle(isOn: $batteryAlerts) {
                     Text("Battery alerts")
                     Text("Charger, low battery and Low Power Mode")
+                }
+                Toggle(isOn: $headphoneAlerts) {
+                    Text("Headphone alerts")
+                    Text("When AirPods or other headphones connect")
                 }
             }
             Section("Files") {

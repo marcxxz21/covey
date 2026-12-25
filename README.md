@@ -20,11 +20,12 @@
 - **AirDrop**: drag files or photos onto the notch and drop them on **AirDrop** to send them.
 - **Hold files**: drop them on **Hold** instead and they wait there until you need them. Hover and click the small tray to see them, then drag them out again, one at a time or all together, as often as you like.
 - **Battery alerts**: charger in or out, 20% and 10% left, and Low Power Mode.
+- **Headphone alerts**: a quick checkmark when your AirPods or other headphones connect.
 - **Screens without a notch**: the same things appear in a small pill at the top.
 - **Black or glass**: keep it black like the notch, or use Apple's Liquid Glass for the open player and the pill. On macOS 14 and 15 it's a simpler blur.
 - **Pick your screen**: show Covey on all screens, or only the one you choose.
 
-It hides behind the notch when there's nothing to show. To change how it looks, which screen it's on or how long files are held, click the bird in the menu bar and choose **Settings…**. You can also turn off browser audio and battery alerts there, or have Covey open by itself when you log in.
+It hides behind the notch when there's nothing to show. To change how it looks, which screen it's on or how long files are held, click the bird in the menu bar and choose **Settings…**. You can also turn off browser audio, battery alerts and headphone alerts there, or have Covey open by itself when you log in.
 
 ## Install
 You need a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later. It takes about two minutes.

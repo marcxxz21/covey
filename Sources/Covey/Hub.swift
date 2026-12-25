@@ -7,6 +7,8 @@ struct IslandAlert: Equatable {
     var color: Color
     /// Read out by VoiceOver; the island itself only has room for the icon and text.
     var label: String
+    /// Shows a green checkmark instead of the text.
+    var isCheck = false
 }
 
 /// Everything the island can show, shared by the islands on all screens.
@@ -39,6 +41,10 @@ final class Hub {
         }
         power.onAlert = { [weak self] alert, seconds in
             if Setting.batteryAlerts.isOn { self?.show(alert, for: seconds) }
+        }
+        output.onHeadphones = { [weak self] device in
+            guard let self, alert == nil, Setting.headphoneAlerts.isOn else { return }   // the others matter more
+            show(IslandAlert(icon: device.icon, text: "Connected", color: .white, label: device.name, isCheck: true), for: 3)
         }
     }
 
@@ -157,7 +163,7 @@ struct NotchMetrics: Equatable {
             return p.files && !hasNotch ? size(for: Presentation(mode: .compact, files: true)) : notch
         case .compact:
             if p.files { return CGSize(width: notch.width + (hasNotch ? 104 : 24), height: notch.height) }
-            let wing: CGFloat = p.alert != nil || p.timer ? 66 : notch.height + 8
+            let wing: CGFloat = p.alert?.isCheck == true ? notch.height + 14 : p.alert != nil || p.timer ? 66 : notch.height + 8
             return CGSize(width: notch.width + 2 * wing, height: notch.height)
         case .expanded:
             return CGSize(width: hasNotch ? notch.width + 182 : 360, height: topInset + shelfTop(for: p) + (p.filesOpen ? 80 : 0))

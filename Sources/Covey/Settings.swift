@@ -4,6 +4,7 @@ import AppKit
 enum Setting: String {
     case browserAudio = "showOtherApps"
     case batteryAlerts
+    case headphoneAlerts
 
     var isOn: Bool {
         UserDefaults.standard.object(forKey: rawValue) as? Bool ?? true

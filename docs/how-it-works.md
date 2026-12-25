@@ -26,7 +26,7 @@ To open the notch as a file comes near, Covey is told by macOS when the mouse is
 | `CountdownTimer.swift`, `CustomTimer.swift` | Timer, and the window to type your own time |
 | `FileShelf.swift`, `ShelfView.swift` | The held files: taking them in, letting them go, and the row you drag from |
 | `AirDrop.swift` | Hands dropped files to macOS's AirDrop window |
-| `AudioOutput.swift`, `OutputMenu.swift` | Where the sound plays, its icon, and the menu to change it |
+| `AudioOutput.swift`, `OutputMenu.swift` | Where the sound plays, its icon, the menu to change it, and noticing new headphones |
 | `PowerMonitor.swift` | Battery alerts |
 | `Hub.swift` | Decides what the island shows, and how big it is |
 | `NotchController.swift` | One window per screen: finds the notch, resizes, handles the pointer |

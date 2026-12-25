@@ -4,11 +4,20 @@ import Foundation
 /// Where the Mac's sound comes out, and where else it could. macOS announces changes, so nothing polls.
 @MainActor
 final class AudioOutput: ObservableObject {
-    struct Device: Identifiable, Equatable { var id: AudioDeviceID; var name: String; var icon: String }
+    struct Device: Identifiable, Equatable {
+        var id: AudioDeviceID
+        var name: String
+        var icon: String
+        var isHeadphones: Bool { icon.hasPrefix("airpods") || icon.hasSuffix("headphones") }
+    }
 
     @Published private(set) var device: Device?
     /// Everything to choose from, the same as in macOS's own sound menu.
     @Published private(set) var all: [Device] = []
+    /// Headphones just connected and the sound moved to them.
+    var onHeadphones: ((Device) -> Void)?
+    /// When devices connected. The sound follows a moment later, or not at all.
+    private var arrivals: [AudioDeviceID: Date] = [:]
 
     func start() {
         for property in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices] {
@@ -22,15 +31,27 @@ final class AudioOutput: ObservableObject {
 
     /// Moves the sound of the whole Mac, like picking it in the menu bar does.
     func use(_ id: AudioDeviceID) {
+        arrivals[id] = nil   // picked by hand, so there is nothing to announce
         var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice), id = id
         AudioObjectSetPropertyData(Self.system, &address, 0, nil, UInt32(MemoryLayout<AudioDeviceID>.size), &id)
     }
 
     private func refresh() {
-        let new = Self.number(Self.system, kAudioHardwarePropertyDefaultOutputDevice).flatMap(Self.read)
+        update(Self.number(Self.system, kAudioHardwarePropertyDefaultOutputDevice).flatMap(Self.read),
+               all: Self.devices().filter(Self.isChoice).compactMap(Self.read))
+    }
+
+    func update(_ new: Device?, all devices: [Device]) {
+        let known = Set(all.map(\.id)), present = Set(devices.map(\.id))
+        arrivals = arrivals.filter { present.contains($0.key) }
+        if !known.isEmpty {   // what is there when Covey opens did not just connect
+            for id in present.subtracting(known) { arrivals[id] = Date() }
+        }
         if new != device { device = new }
-        let devices = Self.devices().filter(Self.isChoice).compactMap(Self.read)
         if devices != all { all = devices }
+        if let new, new.isHeadphones, let arrived = arrivals.removeValue(forKey: new.id), arrived.timeIntervalSinceNow > -5 {
+            onHeadphones?(new)
+        }
     }
 
     private static func isChoice(_ id: AudioDeviceID) -> Bool {
