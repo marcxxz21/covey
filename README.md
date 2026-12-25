@@ -21,11 +21,12 @@
 - **Hold files**: drop them on **Hold** instead and they wait there until you need them. Hover and click the small tray to see them, then drag them out again, one at a time or all together, as often as you like.
 - **Battery alerts**: charger in or out, 20% and 10% left, and Low Power Mode.
 - **Headphone alerts**: a quick checkmark when your AirPods or other headphones connect.
+- **Updates**: when there's a new version, the bird drops out of the notch to tell you, and once more a week later if you missed it. Hover over it to get the download.
 - **Screens without a notch**: the same things appear in a small pill at the top.
 - **Black or glass**: keep it black like the notch, or use Apple's Liquid Glass for the open player and the pill. On macOS 14 and 15 it's a simpler blur.
 - **Pick your screen**: show Covey on all screens, or only the one you choose.
 
-It hides behind the notch when there's nothing to show. To change how it looks, which screen it's on or how long files are held, click the bird in the menu bar and choose **Settings…**. You can also turn off browser audio, battery alerts and headphone alerts there, or have Covey open by itself when you log in.
+It hides behind the notch when there's nothing to show. To change how it looks, which screen it's on or how long files are held, click the bird in the menu bar and choose **Settings…**. You can also turn off browser audio, battery alerts, headphone alerts and the check for updates there, or have Covey open by itself when you log in.
 
 ## Install
 You need a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later. It takes about two minutes.
@@ -54,7 +55,11 @@ Open **System Settings > Privacy & Security** and scroll down to **Security**. N
 ### 4. Play something
 A small bird appears in your menu bar. Play a song and Covey shows up beside the notch. If macOS asks to let Covey control Spotify or Music, click **Allow**.
 
-**To update,** download the new version and replace the old one in Applications. You may need to repeat steps 2 and 3.
+**To update,** you don't need to uninstall anything:
+1. Download the new version and open it.
+2. Quit Covey: click the bird in the menu bar and choose **Quit Covey**.
+3. Drag Covey onto **Applications** and choose **Replace**. Your settings stay.
+4. Open Covey. You may need to repeat steps 2 and 3 of the install above.
 
 **To quit,** click the bird in the menu bar and choose **Quit Covey**.
 

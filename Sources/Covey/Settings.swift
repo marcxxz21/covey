@@ -5,6 +5,7 @@ enum Setting: String {
     case browserAudio = "showOtherApps"
     case batteryAlerts
     case headphoneAlerts
+    case updateCheck
 
     var isOn: Bool {
         UserDefaults.standard.object(forKey: rawValue) as? Bool ?? true

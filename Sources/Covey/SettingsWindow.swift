@@ -25,6 +25,7 @@ struct SettingsForm: View {
     @AppStorage(Setting.browserAudio.rawValue) private var browserAudio = true
     @AppStorage(Setting.batteryAlerts.rawValue) private var batteryAlerts = true
     @AppStorage(Setting.headphoneAlerts.rawValue) private var headphoneAlerts = true
+    @AppStorage(Setting.updateCheck.rawValue) private var updateCheck = true
     @State private var screen = ScreenChoice.id ?? ""
     @State private var screens = ScreenChoice.options
     @State private var login = LoginItem.state
@@ -41,6 +42,10 @@ struct SettingsForm: View {
                     }
                 }
                 .disabled(!LoginItem.canChange)
+                Toggle(isOn: $updateCheck) {
+                    Text("Check for updates")
+                    Text("Asks GitHub once a day")
+                }
             }
             Section("Appearance") {
                 Picker("Look", selection: $look) {
@@ -96,6 +101,7 @@ struct SettingsForm: View {
         .onChange(of: look) { apply() }
         .onChange(of: browserAudio) { apply() }
         .onChange(of: batteryAlerts) { apply() }
+        .onChange(of: updateCheck) { apply() }
         .onChange(of: holdTime) { shelf.refresh() }
         .onChange(of: screen) {
             ScreenChoice.pick(screen)

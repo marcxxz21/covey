@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         : [ScriptedPlayer.spotify(), ScriptedPlayer.appleMusic(), otherApps]))
     private var islands: IslandManager?
     private var statusItem: NSStatusItem?
+    private let updates = Updates()
+    private var bird: Bird?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         signal(SIGPIPE, SIG_IGN)   // writing to a helper that just died must not take Covey with it
@@ -21,12 +23,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.menu = makeMenu()
         statusItem = item
 
+        bird = Bird(updates: updates, isBusy: { [weak self] in self?.hub.alert != nil }, spot: { [weak self] in self?.islands?.birdSpot })
+        updates.onChange = { [weak self] in
+            self?.statusItem?.menu = self?.makeMenu()
+            self?.bird?.newsArrived()
+        }
         hub.start()
         applySettings()
     }
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
+        if let version = updates.available {
+            let item = menu.addItem(withTitle: "Update Available", action: #selector(openUpdate), keyEquivalent: "")
+            item.target = self
+            item.badge = NSMenuItemBadge(string: version)
+            menu.addItem(.separator())
+        }
         let timers = NSMenu()
         for minutes in CountdownTimer.presets {
             let item = timers.addItem(withTitle: "\(minutes) min", action: #selector(startTimer), keyEquivalent: "")
@@ -46,9 +59,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         otherApps.isEnabled = Setting.browserAudio.isOn && !CommandLine.arguments.contains("--demo")
         islands?.update()
         hub.changed.send()
+        updates.apply()
     }
 
     @objc private func startTimer(_ item: NSMenuItem) { hub.timer.start(TimeInterval(item.tag * 60)) }
+
+    @objc private func openUpdate() { updates.openPage() }
 
     @objc private func customTimer() { CustomTimerWindow.show(for: hub.timer) }
 

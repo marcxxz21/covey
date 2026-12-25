@@ -3,13 +3,13 @@ import Combine
 import SwiftUI
 
 /// Never takes focus, and may sit on top of the menu bar.
-private final class NotchPanel: NSPanel {
+final class NotchPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
-private final class HoverHostingView<Content: View>: NSHostingView<Content> {
+final class HoverHostingView<Content: View>: NSHostingView<Content> {
     var onHoverChange: (() -> Void)?
     var onSwipe: ((PlayerCommand) -> Void)?
     private var swipe: CGFloat = 0
@@ -128,6 +128,12 @@ final class IslandManager {
             MainActor.assumeIsolated { self?.follow(type) }
         }
         update()
+    }
+
+    /// Where the bird can come out: on the screen you are looking at, if nothing is open there.
+    var birdSpot: CGPoint? {
+        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
+        return (screen?.displayID.flatMap { islands[$0] } ?? islands.values.first)?.birdSpot
     }
 
     private func follow(_ type: NSEvent.EventType) {
@@ -258,6 +264,12 @@ final class IslandController {
         settle?.cancel()
         state.presentation = hub.presentation(pointerInside: pointerInside, filesOpen: filesOpen, dropping: dropping)
         rest()
+    }
+
+    /// The middle of the notch's lower edge, or of the screen's upper edge without one. Nil while the player is open.
+    var birdSpot: CGPoint? {
+        guard state.presentation.mode != .expanded else { return nil }
+        return CGPoint(x: topCenter.x, y: state.metrics.hasNotch ? topCenter.y - state.metrics.notch.height : topCenter.y + 2)
     }
 
     private func frame(for presentation: Presentation) -> NSRect {
