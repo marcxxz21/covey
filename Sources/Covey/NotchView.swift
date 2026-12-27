@@ -478,6 +478,8 @@ private struct ProgressRow: View {
     /// Where the user is dragging to, 0...1.
     @State private var scrub: Double?
     @State private var hovering = false
+    /// Films need room for the hours.
+    private var labelWidth: CGFloat { track.duration >= 3600 ? 52 : 40 }
 
     var body: some View {
         // Ticks only while this view exists, i.e. while the player is open, and exactly when the
@@ -488,7 +490,7 @@ private struct ProgressRow: View {
             let live = track.elapsed(at: max(context.date.addingTimeInterval(0.02), track.sampledAt))
             let elapsed = scrub.map { $0 * track.duration } ?? live
             HStack(spacing: 8) {
-                Text(Self.format(elapsed)).frame(width: 40, alignment: .leading)
+                Text(Self.format(elapsed)).frame(width: labelWidth, alignment: .leading)
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.white.opacity(0.22))
@@ -510,7 +512,7 @@ private struct ProgressRow: View {
                 .accessibilityElement()
                 .accessibilityLabel("Position")
                 .accessibilityValue(Self.format(elapsed))
-                Text(track.duration > 0 ? "-" + Self.format(max(track.duration - elapsed, 0)) : "").frame(width: 40, alignment: .trailing)
+                Text(track.duration > 0 ? "-" + Self.format(max(track.duration - elapsed, 0)) : "").frame(width: labelWidth, alignment: .trailing)
             }
             .font(.system(size: 11).monospacedDigit())
             .foregroundStyle(.white.opacity(0.65))
