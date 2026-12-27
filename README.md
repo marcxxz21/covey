@@ -11,7 +11,7 @@
 
 ## What it does
 - **Music**: the cover and moving bars sit beside the notch. Hover for the full player, with a progress bar you can drag.
-- **Works with** Spotify, Apple Music, and YouTube or other audio from your browser.
+- **Works with** Spotify, Apple Music, and YouTube, Netflix or anything else playing in your browser.
 - **Shuffle and favorite**: turn shuffle on or off in Spotify and Apple Music, and star a song in Apple Music.
 - **Where it plays**: a small icon shows if the sound comes from your AirPods, headphones, a monitor or the Mac itself. Click it to move the sound somewhere else.
 - **Go to the app**: click the cover or title to open the app that's playing.
@@ -124,6 +124,7 @@ If you clicked **Don't Allow**, turn it on in **System Settings > Privacy & Secu
 - Browser audio relies on an unofficial route that a macOS update could close. Spotify and Apple Music don't depend on it.
 - There's no favorite button for Spotify, because Spotify doesn't let other apps like a song without signing in. Click the song to open Spotify and like it there.
 - The sound icon shows what your Mac is using. If you play Spotify on another device through Spotify Connect, it still shows the Mac's.
+- What you see for a website is what it shares. Netflix gives only its name, so Covey shows "Netflix" and its icon instead of the film's title and picture.
 - On a single YouTube video, previous and next may do nothing. That's up to the website.
 - Files are held for 1 day unless you pick another time in **Settings**. To remove one yourself, point at it and click the ✕. The notch only points to your files: the originals are never moved or deleted, and dragging one out makes a copy. If you delete an original, it leaves the notch too.
 - A picture dragged from Photos or a web page has no file yet, so Covey keeps its own copy and deletes it when the time is up.

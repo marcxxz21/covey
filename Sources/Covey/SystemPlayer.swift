@@ -49,7 +49,8 @@ final class SystemPlayer: PlayerSource {
     }
 
     func loadArtwork(for track: Track) async -> Data? {
-        await MainActor.run { track.artworkURL == artwork.flatMap { Self.url(for: $0.id) } ? artwork?.data : nil }
+        if track.artworkURL == Netflix.iconKey { return await Netflix.icon() }
+        return await MainActor.run { track.artworkURL == artwork.flatMap { Self.url(for: $0.id) } ? artwork?.data : nil }
     }
 
     /// Not a real address, just a key that changes when the picture does.
@@ -122,10 +123,11 @@ final class SystemPlayer: PlayerSource {
         if let id = message.artworkID, let text = message.artwork, let data = Data(base64Encoded: text) {
             artwork = (id, data)
         }
+        let artist = message.artist ?? "", isNetflix = Netflix.isPlaying(title: title, artist: artist)
         onUpdate?(.track(Track(
-            title: title, artist: message.artist ?? "", isPlaying: message.playing ?? false,
+            title: title, artist: artist, isPlaying: message.playing ?? false,
             duration: message.duration ?? 0, position: message.position ?? 0, rate: message.rate ?? 1,
             sampledAt: message.sampledAt.map(Date.init(timeIntervalSince1970:)) ?? Date(),
-            artworkURL: message.artworkID.flatMap(Self.url))))
+            artworkURL: isNetflix ? Netflix.iconKey : message.artworkID.flatMap(Self.url))))
     }
 }

@@ -285,7 +285,7 @@ struct NotchView: View {
             if let artwork = model.artwork {
                 Image(nsImage: artwork).resizable().aspectRatio(contentMode: .fill)
             } else {
-                Image(systemName: "music.note")
+                Image(systemName: model.track?.artworkURL == Netflix.iconKey ? "tv" : "music.note")
                     .font(.system(size: side * 0.45))
                     .foregroundStyle(.secondary)
             }
@@ -299,7 +299,9 @@ struct NotchView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                Text(track.artist).font(.system(size: 12)).foregroundStyle(.white.opacity(0.65))
+                if !track.artist.isEmpty {
+                    Text(track.artist).font(.system(size: 12)).foregroundStyle(.white.opacity(0.65))
+                }
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
